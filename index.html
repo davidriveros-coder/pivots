@@ -1,0 +1,1389 @@
+<title>Pivots · Archivo de Aprendizajes</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800&family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+<style>
+/* Layout: un mosaico de paneles redondeados sobre fondo casi negro (bento), con el nombre gigante
+   en la portada, una píldora de navegación flotante, cintas tipográficas entre secciones y una
+   galería asimétrica de proyectos. Paneles de color plano: violeta, lima, papel y blanco. */
+@font-face { font-family: "Andreas"; src: url("assets/fonts/Andreas.ttf") format("truetype"); font-display: swap; }
+:root {
+  --negro: #0E0619;        /* fondo: negro con sesgo violeta */
+  --violeta: #550ABA;
+  --violeta-hondo: #34066F;
+  --lima: #E4FF00;
+  --papel: #F4F1FA;
+  --blanco: #FFFFFF;
+  --tinta: #1B0A36;
+  --gris: #6D6185;
+  --gris-claro: #A79CBE;
+  --linea: #D9D1EA;
+
+  --display: "Andreas", "Big Shoulders Display", "Arial Narrow", Impact, sans-serif;
+  --texto: "Instrument Sans", "Segoe UI", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  --r: 20px;
+  --g: 10px;
+  --pad-l: max(10px, env(safe-area-inset-left, 0px));
+  --pad-r: max(10px, env(safe-area-inset-right, 0px));
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { animation: none !important; transition: none !important; } }
+body { background: var(--negro); color: var(--papel); font-family: var(--texto); font-size: 17px; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--lima); outline-offset: 3px; }
+h1, h2, h3, h4 { text-wrap: balance; margin: 0; }
+p { margin: 0; }
+.marco { padding-left: max(16px, var(--pad-l)); padding-right: max(16px, var(--pad-r)); max-width: 1680px; margin-inline: auto; }
+.mono { font-family: var(--mono); font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.s-giro { display: inline-block; transform: scaleX(-1); }
+.disp { font-family: var(--display); font-weight: 800; text-transform: uppercase; letter-spacing: .005em; }
+
+/* ---------- Píldora de navegación ---------- */
+.pildora { position: fixed; z-index: 60; top: calc(env(safe-area-inset-top, 0px) + 12px); left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 4px; padding: 6px; background: rgba(14,6,25,.88); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid rgba(228,255,0,.35); border-radius: 999px; max-width: calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)); }
+.pildora .logo { display: block; padding: 6px 12px 6px 10px; line-height: 0; flex: none; }
+.pildora .logo img { height: 18px; width: auto; }
+.pildora ul { display: flex; gap: 2px; list-style: none; margin: 0; padding: 0; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.pildora ul::-webkit-scrollbar { display: none; }
+.pildora a.l { display: block; white-space: nowrap; text-decoration: none; padding: 7px 12px; border-radius: 999px; font-family: var(--mono); font-size: .7rem; letter-spacing: .06em; text-transform: uppercase; color: var(--papel); }
+.pildora a.l:hover { background: rgba(244,241,250,.1); }
+.pildora a.l[aria-current="true"] { background: var(--lima); color: var(--violeta); }
+
+/* ---------- Bento ---------- */
+.bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: var(--g); }
+.t { border-radius: var(--r); padding: clamp(18px, 2.2vw, 32px); min-width: 0; position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 16px; }
+.c3 { grid-column: span 3; } .c4 { grid-column: span 4; } .c5 { grid-column: span 5; } .c6 { grid-column: span 6; }
+.c7 { grid-column: span 7; } .c8 { grid-column: span 8; } .c9 { grid-column: span 9; } .c12 { grid-column: span 12; }
+.f-violeta { background: var(--violeta); color: var(--papel); }
+.f-hondo { background: var(--violeta-hondo); color: var(--papel); }
+.f-lima { background: var(--lima); color: var(--violeta); }
+.f-papel { background: var(--papel); color: var(--tinta); }
+.f-blanco { background: var(--blanco); color: var(--tinta); }
+.f-borde { background: transparent; color: var(--papel); border: 1.5px solid rgba(244,241,250,.22); }
+.lab { font-family: var(--mono); font-size: .72rem; letter-spacing: .06em; text-transform: uppercase; opacity: .75; }
+.f-lima .lab { opacity: 1; }
+
+/* ---------- Portada ---------- */
+.portada { padding-top: calc(env(safe-area-inset-top, 0px) + 72px); }
+.t-nombre { grid-column: span 9; grid-row: span 2; min-height: clamp(460px, 44vw, 640px); justify-content: space-between; }
+.t-nombre .logo-xl { width: 100%; max-width: 100%; height: auto; display: block; animation: wipe 1.1s cubic-bezier(.7,0,.2,1) both; position: relative; z-index: 1; }
+@keyframes wipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.t-nombre .gente { position: absolute; right: 0; bottom: 0; width: 52%; max-width: 100%; aspect-ratio: 660 / 520; background: url("assets/equipo-recorte.webp") no-repeat; background-size: 303% auto; background-position: 54.5% 90.5%; z-index: 2; animation: subir 1.2s .25s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes subir { from { transform: translateY(40px); } to { transform: none; } }
+.t-nombre .bajada { position: relative; z-index: 3; max-width: 46%; display: grid; gap: 10px; }
+.t-nombre .bajada .disp { font-size: clamp(2rem, 4vw, 3.6rem); line-height: 1.1; color: var(--lima); }
+.t-lema { grid-column: span 3; justify-content: space-between; min-height: 220px; }
+.lema { font-family: var(--mono); font-size: clamp(1.1rem, 1.6vw, 1.45rem); line-height: 1.35; text-transform: lowercase; }
+.lema span { display: block; }
+.lema span:nth-child(2) { padding-left: 2.2em; } .lema span:nth-child(3) { padding-left: .8em; } .lema span:nth-child(4) { padding-left: 3.4em; }
+.t-foto { grid-column: span 3; padding: 0; min-height: 220px; }
+.t-foto img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; display: block; }
+.t-foto .chip { position: absolute; left: 12px; bottom: 12px; }
+.t-intro { grid-column: span 6; justify-content: space-between; }
+.t-intro .intro { font-size: clamp(1.1rem, 1.5vw, 1.35rem); max-width: 48ch; }
+.t-intro .pregunta { border-left: 3px solid var(--violeta); padding-left: 14px; font-size: .95rem; max-width: 56ch; }
+.t-intro .pregunta .mono { display: block; color: var(--violeta); margin-bottom: 4px; }
+.botones { display: flex; flex-wrap: wrap; gap: 10px; }
+.boton { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; padding: 12px 20px; border-radius: 999px; font-weight: 600; font-size: .95rem; transition: transform .2s ease; }
+.boton:hover { transform: translateY(-2px); }
+.b-violeta { background: var(--violeta); color: var(--lima); }
+.b-negro { background: var(--negro); color: var(--papel); }
+.b-borde { border: 1.5px solid currentColor; }
+.t-cifras { grid-column: span 3; justify-content: space-between; }
+.cifra { display: flex; align-items: baseline; gap: 12px; border-top: 1px solid rgba(244,241,250,.2); padding-top: 10px; }
+.cifra:first-of-type { border-top: 0; padding-top: 0; }
+.cifra b { font-family: var(--display); font-weight: 800; font-size: clamp(2.6rem, 4vw, 3.6rem); line-height: .9; color: var(--lima); }
+.cifra span { font-size: .9rem; }
+.t-udp { grid-column: span 3; justify-content: space-between; }
+.t-udp dl { margin: 0; display: grid; gap: 10px; }
+.t-udp dt { font-family: var(--mono); font-size: .66rem; letter-spacing: .06em; text-transform: uppercase; color: var(--gris); }
+.t-udp dd { margin: 0; font-size: .92rem; font-weight: 500; }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font-family: var(--mono); font-size: .66rem; letter-spacing: .06em; text-transform: uppercase; background: var(--negro); color: var(--papel); white-space: nowrap; }
+.chip.lima { background: var(--lima); color: var(--violeta); }
+.chip.blanco { background: var(--blanco); color: var(--tinta); }
+.chip.vl { background: var(--violeta); color: var(--lima); }
+.chip.borde { background: transparent; border: 1px solid currentColor; color: inherit; }
+
+/* ---------- Cinta ---------- */
+.cinta { overflow: hidden; padding-block: clamp(18px, 3vw, 36px); }
+.cinta-track { display: flex; width: max-content; animation: correr 40s linear infinite; }
+.cinta-track span { font-family: var(--display); font-weight: 800; font-size: clamp(2.6rem, 7vw, 6.4rem); line-height: 1; text-transform: uppercase; white-space: nowrap; color: var(--papel); }
+.cinta-track i { font-style: normal; display: inline-block; margin-inline: .35em; color: var(--lima); }
+.cinta-track i.s { transform: scaleX(-1); }
+@keyframes correr { to { transform: translateX(-50%); } }
+
+/* ---------- Secciones ---------- */
+.sec { scroll-margin-top: 70px; padding-bottom: clamp(48px, 6vw, 96px); }
+.cabeza { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px 28px; align-items: end; padding-block: clamp(32px, 5vw, 64px) clamp(20px, 3vw, 32px); }
+.cabeza .vert { writing-mode: vertical-rl; transform: rotate(180deg); color: var(--lima); grid-row: span 2; align-self: stretch; text-align: right; }
+.cabeza h2 { font-family: var(--display); font-weight: 800; font-size: clamp(3.4rem, 10vw, 10rem); line-height: .9; text-transform: uppercase; color: var(--papel); }
+.cabeza h2 .flecha { color: var(--lima); font-size: .62em; line-height: 1; margin-left: .2em; display: inline-block; vertical-align: baseline; }
+.cabeza h2 .giro { display: inline-block; transition: transform .5s cubic-bezier(.6,0,.2,1); }
+.cabeza:hover h2 .giro { transform: scaleX(-1); }
+.cabeza h2 .giro.s-giro { transform: scaleX(-1); }
+.cabeza:hover h2 .giro.s-giro { transform: scaleX(1); }
+.cabeza .lead { font-size: clamp(1rem, 1.3vw, 1.15rem); max-width: 56ch; color: var(--gris-claro); justify-self: end; }
+h3.sub { font-family: var(--display); font-weight: 800; text-transform: uppercase; font-size: clamp(1.8rem, 3vw, 2.6rem); line-height: 1.05; }
+.titulo-fila { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 12px; margin: clamp(28px, 4vw, 48px) 0 14px; }
+.titulo-fila .mono { color: var(--gris-claro); }
+
+/* ---------- Notas de edición ---------- */
+.pend { font-family: var(--mono); font-size: .78rem; line-height: 1.5; letter-spacing: .01em; text-transform: none; font-weight: 400; color: var(--violeta); background: repeating-linear-gradient(-45deg, #EEFF66 0 8px, #F6FFAA 8px 16px); outline: 1.5px dashed var(--violeta); outline-offset: -1.5px; padding: 2px 6px; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.f-lima .pend { background: repeating-linear-gradient(-45deg, #FFFFFF 0 8px, #F4F1FA 8px 16px); }
+.pend::before { content: "Por completar · "; font-weight: 500; }
+.borr::after { content: "borrador"; font-family: var(--mono); font-size: .6rem; letter-spacing: .08em; text-transform: uppercase; vertical-align: super; margin-left: 4px; padding: 1px 5px; border-radius: 3px; background: var(--lima); color: var(--violeta); }
+body.limpio .pend { color: transparent; background: rgba(127,110,160,.18); outline: none; user-select: none; }
+body.limpio .pend::before { content: ""; }
+body.limpio .borr::after { display: none; }
+.notas { position: fixed; z-index: 70; right: calc(env(safe-area-inset-right, 0px) + 14px); bottom: calc(env(safe-area-inset-bottom, 0px) + 14px); display: flex; align-items: center; gap: 12px; background: var(--negro); color: var(--papel); border: 1.5px solid var(--lima); border-radius: 999px; padding: 6px 6px 6px 16px; box-shadow: 0 8px 24px rgba(0,0,0,.4); max-width: calc(100vw - 28px); }
+.notas .mono { font-size: .66rem; }
+.notas b { color: var(--lima); font-weight: 500; }
+.notas button { font: 600 .8rem var(--texto); background: var(--lima); color: var(--violeta); border: 0; border-radius: 999px; padding: 8px 14px; cursor: pointer; white-space: nowrap; }
+
+/* ---------- 01 Identidad ---------- */
+.pal { font-family: var(--display); font-weight: 800; font-size: clamp(2.4rem, 4vw, 3.4rem); line-height: 1; color: var(--lima); text-transform: uppercase; }
+.pal small { font-family: var(--mono); font-weight: 400; font-size: .75rem; color: var(--papel); letter-spacing: .04em; text-transform: none; margin-left: 10px; }
+.cita { font-family: var(--display); font-weight: 800; font-size: clamp(1.5rem, 2.3vw, 2rem); line-height: 1.15; text-transform: uppercase; color: var(--lima); border-top: 1px solid rgba(228,255,0,.4); padding-top: 14px; margin: auto 0 0; }
+.frase-grande { font-family: var(--display); font-weight: 800; font-size: clamp(2rem, 3.6vw, 3.2rem); line-height: 1.12; text-transform: uppercase; }
+.metodo { list-style: none; margin: 0; padding: 0; display: grid; }
+.metodo li { display: grid; grid-template-columns: 2.8rem minmax(0, 1fr); gap: 12px; padding: 12px 0; border-top: 1px solid var(--linea); }
+.metodo .k { font-family: var(--display); font-weight: 800; font-size: 1.6rem; line-height: 1; color: var(--violeta); }
+.metodo h4 { font-size: 1rem; }
+.metodo p { font-size: .9rem; color: var(--gris); }
+.metodo li:last-child h4 { color: var(--violeta); }
+.logo-anat img { width: 100%; max-width: 760px; height: auto; display: block; }
+.notas-logo { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; border-top: 1px solid rgba(228,255,0,.35); padding-top: 18px; margin-top: auto; }
+.nota { display: grid; gap: 4px; align-content: start; }
+.nota-m { font-family: var(--display); font-weight: 800; font-size: 2.2rem; line-height: 1; color: var(--lima); justify-self: start; }
+.nota h4 { font-size: .98rem; color: #fff; }
+.nota p { font-size: .86rem; opacity: .85; }
+.valores ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.valores li { border: 1.5px solid var(--violeta); color: var(--violeta); border-radius: 999px; padding: 6px 14px; font-size: .92rem; font-weight: 500; }
+.equipo { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--g); }
+.persona { border-radius: var(--r); overflow: hidden; background: var(--blanco); color: var(--tinta); display: grid; grid-template-rows: auto 1fr; }
+.persona-foto { position: relative; overflow: hidden; }
+.persona:nth-child(3n+1) .persona-foto { background: var(--violeta); }
+.persona:nth-child(3n+2) .persona-foto { background: var(--lima); }
+.persona:nth-child(3n+3) .persona-foto { background: var(--violeta-hondo); }
+.cara { display: block; width: 100%; max-width: 100%; height: auto; aspect-ratio: 240 / 230; object-fit: cover; object-position: center 20%; }
+.letra { position: absolute; right: 10px; bottom: -6px; font-family: var(--display); font-weight: 800; font-size: 3.8rem; line-height: .8; color: var(--lima); }
+.persona:nth-child(3n+2) .letra { color: var(--violeta); }
+.persona-foto .adj { position: absolute; left: 10px; top: 10px; }
+.persona-cuerpo { padding: 14px 14px 16px; display: grid; gap: 10px; align-content: start; }
+.persona h4 { font-family: var(--display); font-weight: 800; font-size: 1.15rem; line-height: 1.05; text-transform: uppercase; }
+.persona-hab { display: inline-block; margin-top: 6px; background: var(--lima); color: var(--violeta); font-family: var(--mono); font-size: .66rem; letter-spacing: .06em; text-transform: uppercase; padding: 3px 8px; border-radius: 999px; }
+.persona dl { margin: 0; display: grid; gap: 8px; }
+.persona dt { font-family: var(--mono); font-size: .64rem; letter-spacing: .08em; text-transform: uppercase; color: var(--gris); margin-bottom: 2px; }
+.persona dd { margin: 0; font-size: .8rem; line-height: 1.45; }
+.persona dd.aporte { font-weight: 600; color: var(--violeta); }
+
+/* ---------- 02 Archivo ---------- */
+.comps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--g); }
+.comp { border-radius: 14px; padding: 16px; display: grid; gap: 6px; align-content: start; background: rgba(244,241,250,.06); border: 1px solid rgba(244,241,250,.14); }
+.comp .cod { font-family: var(--mono); font-size: .7rem; color: var(--violeta); background: var(--lima); justify-self: start; padding: 2px 8px; border-radius: 999px; }
+.comp h4 { font-size: .95rem; color: #fff; line-height: 1.3; }
+.comp p { font-size: .8rem; color: var(--gris-claro); line-height: 1.45; }
+.fuente { margin-top: 10px; color: var(--gris-claro); }
+.carrusel { position: relative; margin-top: clamp(28px, 4vw, 48px); }
+.galeria { display: flex; gap: var(--g); overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; padding-bottom: 14px; scrollbar-width: thin; scrollbar-color: var(--violeta) transparent; }
+.proy { flex: 0 0 clamp(250px, 23vw, 310px); scroll-snap-align: start; text-decoration: none; display: grid; gap: 10px; min-width: 0; }
+.proy-img { position: relative; border-radius: var(--r); overflow: hidden; aspect-ratio: 4 / 5; max-width: 100%; background: var(--negro); isolation: isolate; }
+.proy-img::before { content: ""; position: absolute; inset: -20px; background: var(--bg, none) center / cover no-repeat; filter: blur(18px) brightness(.75); z-index: -1; }
+.proy-img > img { width: 100%; height: 100%; object-fit: contain; display: block; transition: transform .6s cubic-bezier(.2,.8,.2,1); padding: 44px 0 78px; box-sizing: border-box; }
+.proy:hover .proy-img > img, .proy:focus-visible .proy-img > img { transform: scale(1.04); }
+.car-btn { position: absolute; top: calc(50% - 40px); transform: translateY(-50%); z-index: 3; width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--lima); color: var(--violeta); font-size: 1.3rem; font-weight: 700; cursor: pointer; box-shadow: 0 4px 16px rgba(0,0,0,.3); transition: opacity .2s; }
+.car-btn.prev { left: -12px; }
+.car-btn.next { right: -12px; }
+.car-btn[disabled] { opacity: 0; pointer-events: none; }
+.tapa { position: absolute; inset: 0; padding: clamp(18px, 2.4vw, 32px); display: flex; flex-direction: column; justify-content: center; gap: 10px; transition: transform .6s cubic-bezier(.2,.8,.2,1); }
+.proy:hover .tapa { transform: scale(1.03); }
+.tapa b { font-family: var(--display); font-weight: 800; font-size: clamp(3rem, 5vw, 4.5rem); line-height: .85; }
+.tapa span { font-family: var(--mono); font-size: clamp(.8rem, 1vw, .95rem); text-transform: uppercase; letter-spacing: .04em; max-width: 26ch; }
+.tapa.f-violeta b { color: var(--lima); }
+.etiquetas { position: absolute; top: 12px; left: 12px; right: 12px; display: flex; flex-wrap: wrap; gap: 6px; z-index: 2; }
+.titulo-chip { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 2; background: var(--blanco); color: var(--tinta); border-radius: 14px; padding: 12px 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.titulo-chip strong { font-family: var(--display); font-weight: 800; font-size: 1.2rem; line-height: 1; text-transform: uppercase; }
+.titulo-chip em { font-style: normal; font-size: .82rem; color: var(--gris); display: block; margin-top: 4px; }
+.titulo-chip .flecha { font-size: 1.4rem; color: var(--violeta); transition: transform .25s; flex: none; }
+.proy:hover .titulo-chip .flecha { transform: translateX(4px); }
+.leyenda-proy { display: flex; justify-content: space-between; gap: 12px; color: var(--gris-claro); }
+
+/* ---------- 03 Trayectoria ---------- */
+.tl-mes { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: 24px; border-top: 1px solid var(--linea); padding-block: 24px; }
+.tl-mes:first-child { border-top: 0; padding-top: 0; }
+.tl-mes > h4 { font-family: var(--display); font-weight: 800; font-size: 2.4rem; line-height: .95; text-transform: uppercase; color: var(--violeta); }
+.tl-mes > h4 small { display: block; font-family: var(--mono); font-weight: 400; font-size: .7rem; letter-spacing: .06em; color: var(--gris); margin-top: 6px; }
+.tl-mes > h4 .foco { display: block; font-family: var(--texto); font-weight: 400; text-transform: none; font-size: .86rem; line-height: 1.45; letter-spacing: 0; color: var(--gris); margin-top: 10px; max-width: 26ch; }
+.tl-items { display: grid; gap: 14px; }
+.hito { display: grid; grid-template-columns: 7rem minmax(0, 1fr); gap: 16px; align-items: baseline; }
+.tipo { font-family: var(--mono); font-size: .66rem; letter-spacing: .06em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; justify-self: start; white-space: nowrap; }
+.tipo-hito { background: var(--violeta); color: var(--lima); }
+.tipo-desafio { background: var(--tinta); color: #fff; }
+.tipo-decision { background: var(--lima); color: var(--violeta); box-shadow: inset 0 0 0 1px var(--violeta); }
+.tipo-cambio { background: transparent; color: var(--violeta); box-shadow: inset 0 0 0 1.5px var(--violeta); }
+.fecha { display: block; color: var(--gris); font-size: .64rem; margin-bottom: 2px; }
+.hito p { font-size: .97rem; }
+.hito p b { font-weight: 600; }
+.leyenda-tipos { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.exps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--g); }
+.exp { border-radius: var(--r); padding: 18px; display: grid; gap: 8px; align-content: start; min-height: 190px; }
+.exp:nth-child(4n+1) { background: var(--violeta); color: var(--papel); }
+.exp:nth-child(4n+2) { background: var(--papel); color: var(--tinta); }
+.exp:nth-child(4n+3) { background: var(--lima); color: var(--violeta); }
+.exp:nth-child(4n+4) { background: var(--blanco); color: var(--tinta); }
+.exp h4 { font-family: var(--display); font-weight: 800; font-size: 1.5rem; line-height: 1.18; text-transform: uppercase; }
+.exp p { font-size: .88rem; }
+.cambio { display: grid; grid-template-columns: minmax(0, 1fr) 3rem minmax(0, 1fr); gap: 18px; align-items: center; padding: 18px 0; border-top: 1px solid var(--linea); }
+.cambio:first-of-type { border-top: 0; }
+.cambio .lado .mono { display: block; color: var(--gris); margin-bottom: 6px; }
+.cambio .lado:last-child .mono { color: var(--violeta); }
+.cambio .giro-icono { font-family: var(--display); font-weight: 800; font-size: 2.4rem; color: var(--violeta); text-align: center; }
+
+/* ---------- 04 Aprendizajes ---------- */
+.aprend { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--g); }
+.ap { border-radius: var(--r); padding: 18px; display: grid; gap: 10px; align-content: start; }
+.ap:nth-child(6n+1) { background: var(--lima); color: var(--violeta); }
+.ap:nth-child(6n+2) { background: var(--violeta); color: var(--papel); }
+.ap:nth-child(6n+3) { background: var(--papel); color: var(--tinta); }
+.ap:nth-child(6n+4) { background: var(--violeta-hondo); color: var(--papel); }
+.ap:nth-child(6n+5) { background: var(--blanco); color: var(--tinta); }
+.ap:nth-child(6n+6) { background: var(--lima); color: var(--violeta); }
+.ap-num { font-family: var(--display); font-weight: 800; font-size: 2rem; line-height: .8; }
+.ap h4 { font-family: var(--display); font-weight: 800; font-size: 1.1rem; line-height: 1.16; text-transform: uppercase; }
+.ap dl { margin: 0; display: grid; gap: 8px; }
+.ap dt { font-family: var(--mono); font-size: .64rem; letter-spacing: .08em; text-transform: uppercase; opacity: .75; margin-bottom: 2px; }
+.ap dd { margin: 0; font-size: .8rem; line-height: 1.45; }
+.ind { display: grid; grid-template-columns: 2.6rem minmax(0, 14rem) minmax(0, 1fr); gap: 14px; align-items: baseline; padding: 10px 0; border-top: 1px solid rgba(244,241,250,.18); }
+.ind:first-of-type { border-top: 0; }
+.ind .mono { color: var(--lima); font-size: 1rem; }
+.ind p { font-size: .88rem; }
+.ind h4 { font-family: var(--display); font-weight: 800; font-size: 1.2rem; line-height: 1.05; text-transform: uppercase; }
+.cierre .grande { font-family: var(--display); font-weight: 800; font-size: clamp(1.8rem, 3vw, 2.8rem); line-height: 1.16; text-transform: uppercase; }
+
+/* ---------- 05 Proceso ---------- */
+.gantt-scroll { overflow-x: auto; border-radius: 12px; border: 1px solid var(--linea); }
+.gantt { --dias: 13; min-width: 940px; display: grid; background: #fff; color: var(--tinta); }
+.g-fila { display: grid; grid-template-columns: 290px minmax(0, 1fr); border-bottom: 1px solid var(--papel); }
+.g-fila:last-child { border-bottom: 0; }
+.g-tarea { padding: 9px 14px; display: grid; gap: 2px; position: sticky; left: 0; background: #fff; z-index: 2; border-right: 1px solid var(--linea); }
+.g-tarea b { font-size: .84rem; font-weight: 600; line-height: 1.3; }
+.g-tarea span { font-family: var(--mono); font-size: .64rem; letter-spacing: .03em; color: var(--gris); }
+.g-pista { display: grid; grid-template-columns: repeat(var(--dias), minmax(0, 1fr)); position: relative; }
+.g-pista > .d { grid-row: 1; border-right: 1px solid var(--papel); }
+.g-pista > .d.fds { background: var(--papel); }
+.g-pista > .d.hoy { background: rgba(228,255,0,.4); }
+.g-bar { grid-row: 1; align-self: center; height: 20px; border-radius: 999px; background: var(--violeta); margin-inline: 3px; z-index: 1; }
+.g-bar.hecho { background: var(--violeta-hondo); opacity: .55; }
+.g-hito { grid-row: 1; align-self: center; justify-self: center; width: 15px; height: 15px; background: var(--lima); border: 2px solid var(--violeta); transform: rotate(45deg); z-index: 1; }
+.g-sesion { grid-row: 1; align-self: center; justify-self: center; width: 16px; height: 16px; border-radius: 50%; background: var(--violeta); border: 3px solid var(--lima); box-shadow: 0 0 0 1.5px var(--violeta); z-index: 1; }
+.g-etapa { padding: 7px 14px; background: var(--papel); color: var(--violeta); position: sticky; left: 0; }
+.g-cab .g-tarea { background: var(--negro); color: var(--lima); }
+.g-cab .g-pista > .d { background: var(--negro); color: var(--papel); text-align: center; padding: 6px 0; font-family: var(--mono); font-size: .64rem; line-height: 1.25; border-right-color: rgba(255,255,255,.08); }
+.g-cab .g-pista > .d.hoy { background: var(--lima); color: var(--violeta); }
+.g-cab .g-pista > .d b { display: block; font-size: .78rem; font-weight: 500; }
+.gantt-ley { display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; color: var(--gris); }
+.gantt-ley i { display: inline-block; width: 22px; height: 10px; background: var(--violeta); border-radius: 999px; vertical-align: middle; margin-right: 8px; }
+.gantt-ley i.h { width: 11px; height: 11px; background: var(--lima); border: 2px solid var(--violeta); border-radius: 0; transform: rotate(45deg); }
+.gantt-ley i.s { width: 12px; height: 12px; border-radius: 50%; background: var(--violeta); border: 2px solid var(--lima); box-shadow: 0 0 0 1px var(--violeta); }
+.gantt-ley i.t { background: rgba(228,255,0,.7); border-radius: 2px; }
+.roles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--g); }
+.rol { border-radius: var(--r); padding: 20px; display: grid; gap: 8px; align-content: start; }
+.rol:nth-child(odd) { background: var(--papel); color: var(--tinta); }
+.rol:nth-child(even) { background: var(--violeta); color: var(--papel); }
+.rol .quien { font-family: var(--display); font-weight: 800; font-size: 1.7rem; line-height: 1.05; text-transform: uppercase; }
+.rol h4 { font-size: 1rem; }
+.rol p { font-size: .9rem; }
+.rol .lidera { font-family: var(--mono); font-size: .64rem; letter-spacing: .06em; text-transform: uppercase; opacity: .8; }
+.ajuste { display: grid; grid-template-columns: 7rem minmax(0, 1fr) minmax(0, 1fr); gap: 18px; padding: 14px 0; border-top: 1px solid var(--linea); align-items: baseline; }
+.ajuste:first-of-type { border-top: 0; }
+.ajuste .mono { color: var(--gris); }
+
+/* ---------- Pie ---------- */
+.pie { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 80px); }
+.pie .t { min-height: 340px; justify-content: space-between; }
+.pie-grande { font-family: var(--display); font-weight: 800; font-size: clamp(3.2rem, 11vw, 10.5rem); line-height: 1; text-transform: uppercase; }
+.pie-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; border-top: 2px solid var(--violeta); padding-top: 16px; font-size: .92rem; }
+.pie-cols .mono { display: block; margin-bottom: 4px; }
+
+/* ---------- Ficha ---------- */
+#vista-ficha { padding-top: calc(env(safe-area-inset-top, 0px) + 72px); }
+.ficha-cab { min-height: 360px; justify-content: space-between; }
+.migas { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; }
+.migas a { color: var(--lima); text-decoration: none; }
+.migas a:hover { text-decoration: underline; }
+.ficha-titulo { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: clamp(16px, 3vw, 40px); align-items: end; }
+.ficha-num { font-family: var(--display); font-weight: 800; font-size: clamp(5rem, 15vw, 13rem); line-height: .78; color: var(--lima); }
+.ficha-titulo h1 { font-family: var(--display); font-weight: 800; font-size: clamp(2.6rem, 7vw, 6.4rem); line-height: 1.1; text-transform: uppercase; color: #fff; }
+.ficha-titulo h1 .pend { font-size: 1rem; vertical-align: middle; }
+.ficha-marca { display: inline-block; margin-bottom: 16px; }
+.ficha-meta .t { gap: 6px; }
+.ficha-meta .lab { opacity: 1; color: var(--violeta); }
+.ficha-meta p { font-size: .93rem; }
+.ficha-cuerpo { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: var(--g); margin-top: var(--g); align-items: start; }
+.ficha-indice { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 76px); display: grid; gap: 6px; }
+.ficha-indice a { text-decoration: none; padding: 9px 14px; border-radius: 999px; font-size: .86rem; border: 1px solid rgba(244,241,250,.2); color: var(--papel); }
+.ficha-indice a:hover { background: var(--lima); color: var(--violeta); border-color: var(--lima); }
+.ficha-indice .lab { padding: 0 6px 6px; color: var(--lima); opacity: 1; }
+.lectura { background: var(--papel); color: var(--tinta); border-radius: var(--r); padding: clamp(22px, 3.5vw, 56px); display: grid; gap: clamp(44px, 5vw, 72px); min-width: 0; }
+.bloque { scroll-margin-top: 80px; display: grid; gap: 16px; min-width: 0; }
+.bloque-cab { display: flex; align-items: baseline; gap: 14px; border-bottom: 2px solid var(--violeta); padding-bottom: 10px; }
+.bloque-cab .n { font-family: var(--mono); font-size: .8rem; color: var(--violeta); }
+.bloque-cab h2 { font-family: var(--display); font-weight: 800; font-size: clamp(1.9rem, 3.2vw, 2.8rem); line-height: 1.05; text-transform: uppercase; color: var(--violeta); }
+.txt { max-width: 70ch; }
+.dos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--g); }
+.caja { background: #fff; border-radius: 14px; padding: 18px 20px; display: grid; gap: 8px; align-content: start; }
+.caja .mono { color: var(--violeta); }
+.caja.neg { background: var(--tinta); color: var(--papel); }
+.caja.neg .mono { color: var(--lima); }
+.hallazgos { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; counter-reset: h; }
+.hallazgos li { counter-increment: h; display: grid; grid-template-columns: 2.4rem minmax(0, 1fr); gap: 12px; padding: 14px 16px; background: #fff; border-radius: 14px; }
+.hallazgos li::before { content: "H" counter(h); font-family: var(--mono); font-size: .8rem; color: var(--violeta); font-weight: 500; }
+.dec { display: grid; grid-template-columns: 3rem repeat(3, minmax(0, 1fr)); gap: 18px; padding: 16px 0; border-top: 1px solid var(--linea); }
+.dec:first-child { border-top: 0; }
+.dec .k { font-family: var(--display); font-weight: 800; font-size: 1.9rem; line-height: 1; color: var(--violeta); }
+.dec .mono { display: block; color: var(--gris); margin-bottom: 4px; font-size: .64rem; }
+.dec > div { min-width: 0; font-size: .94rem; }
+.tabla-scroll { overflow-x: auto; }
+table.comp-tabla { width: 100%; border-collapse: collapse; min-width: 620px; font-size: .94rem; }
+.comp-tabla th { text-align: left; font-family: var(--mono); font-weight: 500; font-size: .66rem; letter-spacing: .08em; text-transform: uppercase; color: var(--gris); padding: 10px 12px 10px 0; border-bottom: 2px solid var(--violeta); }
+.comp-tabla td { padding: 14px 12px 14px 0; border-bottom: 1px solid var(--linea); vertical-align: top; }
+.comp-tabla td:first-child { width: 28%; }
+.comp-tabla .cod { font-family: var(--mono); font-size: .68rem; background: var(--violeta); color: var(--lima); padding: 2px 8px; border-radius: 999px; margin-right: 8px; }
+.evid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px var(--g); }
+.ev { display: grid; gap: 10px; align-content: start; margin: 0; }
+.ev-marco { aspect-ratio: 4 / 3; max-width: 100%; border-radius: 14px; background: repeating-linear-gradient(-45deg, var(--linea) 0 10px, var(--papel) 10px 20px); display: grid; place-items: center; text-align: center; padding: 16px; color: var(--gris); overflow: hidden; }
+.ev-marco.con-img { padding: 0; background: #fff; }
+.ev-marco.con-img a { display: block; width: 100%; height: 100%; }
+.ev-marco img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s ease; }
+.ev-marco.contain img { object-fit: contain; }
+.ev-marco.multi { display: grid; grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 4px; place-items: stretch; background: var(--papel); }
+.ev-marco.multi a { min-height: 0; }
+.ev-marco a:hover img { transform: scale(1.03); }
+.ev-marco .mono { color: var(--violeta); }
+.ev-link { display: inline-block; margin-top: 10px; font-weight: 600; color: var(--violeta); }
+.ev figcaption { display: grid; gap: 6px; font-size: .9rem; }
+.ev .etq { display: flex; gap: 6px; flex-wrap: wrap; }
+.ev .etq span { font-family: var(--mono); font-size: .64rem; letter-spacing: .05em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; background: #fff; color: var(--violeta); }
+.ficha-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--g); margin-top: var(--g); padding-bottom: 100px; }
+.ficha-nav a { text-decoration: none; display: grid; gap: 6px; padding: 22px; border-radius: var(--r); min-height: 140px; align-content: end; }
+.ficha-nav a:first-child { background: var(--violeta); color: var(--papel); }
+.ficha-nav a:last-child { background: var(--lima); color: var(--violeta); text-align: right; }
+.ficha-nav b { font-family: var(--display); font-weight: 800; font-size: clamp(1.8rem, 3vw, 2.6rem); line-height: 1; text-transform: uppercase; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1180px) {
+  .comps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .exps, .equipo, .aprend { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .t-nombre { grid-column: span 12; }
+  .t-lema, .t-foto, .t-cifras, .t-udp { grid-column: span 6; }
+  .t-intro { grid-column: span 12; }
+  .roles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ficha-cuerpo { grid-template-columns: minmax(0, 1fr); }
+  .ficha-indice { position: static; display: flex; flex-wrap: wrap; }
+  .ficha-indice .lab { width: 100%; }
+}
+@media (max-width: 860px) {
+  .c3, .c4, .c5, .c6, .c7, .c8, .c9 { grid-column: span 12; }
+  .ficha-meta .c3 { grid-column: span 6; }
+  .cabeza { grid-template-columns: minmax(0, 1fr); }
+  .cabeza .vert { writing-mode: horizontal-tb; transform: none; text-align: left; }
+  .t-nombre { min-height: 0; }
+  .t-nombre .gente { position: relative; width: 100%; margin-top: -8%; }
+  .t-nombre .bajada { max-width: none; }
+  .proy { flex-basis: 78vw; }
+  .car-btn { display: none; }
+  .tapa { justify-content: flex-start; padding-top: 64px; }
+  .titulo-chip { flex-wrap: nowrap; }
+  .notas-logo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tl-mes { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .tl-mes > h4 .foco { max-width: none; }
+  .cambio { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .cambio .giro-icono { text-align: left; transform: rotate(90deg); justify-self: start; font-size: 1.8rem; line-height: 1; }
+  .ind { grid-template-columns: 2.2rem minmax(0, 1fr); }
+  .ind p { grid-column: 2; }
+  .pie-cols, .dos { grid-template-columns: minmax(0, 1fr); }
+  .dec { grid-template-columns: 2.4rem minmax(0, 1fr); }
+  .dec > div { grid-column: 2; }
+  .dec .k { grid-row: span 3; }
+  .ajuste { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .pildora .logo { display: none; }
+}
+@media (max-width: 560px) {
+  body { font-size: 16px; }
+  .t-lema, .t-foto, .t-cifras, .t-udp, .ficha-meta .c3 { grid-column: span 12; }
+  .comps, .exps, .equipo, .aprend, .roles, .evid, .ficha-nav, .notas-logo { grid-template-columns: minmax(0, 1fr); }
+  .ficha-nav a:last-child { text-align: left; }
+  .hito { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .notas .mono { display: none; }
+}
+</style>
+
+<nav class="pildora" aria-label="Secciones">
+  <a class="logo" href="#inicio" aria-label="Pivots, ir al inicio"><img src="assets/logo-pivots.webp" alt="Pivots" width="54" height="18"></a>
+  <ul>
+    <li><a class="l" href="#pivots" data-sec="pivots">Equipo</a></li>
+    <li><a class="l" href="#archivo" data-sec="archivo">Archivo</a></li>
+    <li><a class="l" href="#trayectoria" data-sec="trayectoria">Trayectoria</a></li>
+    <li><a class="l" href="#aprendizajes" data-sec="aprendizajes">Aprendizajes</a></li>
+    <li><a class="l" href="#proceso" data-sec="proceso">Proceso</a></li>
+  </ul>
+</nav>
+
+<!-- ================= VISTA INICIO ================= -->
+<main id="vista-inicio">
+  <section class="marco portada" id="inicio" aria-label="Portada">
+    <div class="bento">
+      <div class="t f-violeta t-nombre">
+        <span class="lab">FAE UDP · Mención de Emprendimiento y Liderazgo en Equipos</span>
+        <h1><img class="logo-xl" src="assets/logo-pivots.webp" alt="Pivots" width="2000" height="667"></h1>
+        <div class="bajada">
+          <p class="disp">Archivo de aprendizajes</p>
+          <p class="mono">Pensar distinto. Avanzar juntos.</p>
+        </div>
+        <div class="gente" role="img" aria-label="Los seis integrantes de Pivots de pie, mirando a cámara"></div>
+      </div>
+      <div class="t f-lima t-lema">
+        <span class="lab">Cómo trabajamos</span>
+        <p class="lema"><span>investigar</span><span>prototipar</span><span>validar</span><span>pivotar</span></p>
+      </div>
+      <div class="t t-foto">
+        <img src="assets/equipo.jpg" alt="El equipo Pivots en el campus, junto a una pista atlética" width="2000" height="1125">
+        <span class="chip lima">El equipo · 2026</span>
+      </div>
+      <div class="t f-papel t-intro">
+        <span class="lab">Info</span>
+        <p class="intro">Durante el año investigamos, prototipamos, nos equivocamos y volvimos a empezar. Este archivo reúne lo que Pivots hizo, cómo lo hizo y lo que aprendimos en el camino.</p>
+        <p class="pregunta"><span class="mono">Pregunta guía</span>¿Cómo hacer visible, de manera clara y profesional, lo que Pivots hizo, cómo lo hizo y qué aprendió?</p>
+        <div class="botones">
+          <a class="boton b-violeta" href="#archivo">Ver los proyectos <span aria-hidden="true">↓</span></a>
+          <a class="boton b-borde" href="#pivots">Conocer al equipo</a>
+        </div>
+      </div>
+      <div class="t f-borde t-cifras" id="cifras"></div>
+      <div class="t f-blanco t-udp">
+        <span class="lab">Ficha</span>
+        <dl>
+          <div><dt>Curso</dt><dd>Taller de Equipo y Proyecto · examen final</dd></div>
+          <div><dt>Carrera</dt><dd>Ingeniería Comercial UDP</dd></div>
+          <div><dt>Presentación</dt><dd>Viernes 4 de diciembre de 2026</dd></div>
+        </dl>
+      </div>
+    </div>
+  </section>
+
+  <div class="cinta" aria-hidden="true"><div class="cinta-track" data-cinta="Seis personas|Seis perspectivas|Un equipo"></div></div>
+
+  <!-- 01 IDENTIDAD -->
+  <section class="marco sec" id="pivots" aria-labelledby="t-pivots">
+    <div class="cabeza">
+      <span class="vert mono">01 / Identidad</span>
+      <h2 id="t-pivots">Pivot<span class="giro s-giro">s</span><span class="flecha" aria-hidden="true">→</span></h2>
+      <p class="lead">Somos seis estudiantes de Ingeniería Comercial de la UDP, de la Mención de Emprendimiento y Liderazgo en Equipos. Queremos ser más que un grupo académico: aprovechar lo que cada uno sabe hacer, complementarlo y crear soluciones de forma colaborativa, creativa y estratégica.</p>
+    </div>
+    <div class="bento">
+      <div class="t f-violeta c7">
+        <span class="lab">Por qué nos llamamos así</span>
+        <p class="pal">Pivotar <small>v. intr. · emprendimiento</small></p>
+        <p>Modificar una estrategia, cuestionar una idea y cambiar de dirección a partir de lo que aprendiste en el proceso. Para nosotros, equivocarse, retroceder y replantear decisiones también es avanzar. No siempre tendremos la respuesta correcta desde el comienzo, pero tenemos capacidades distintas para encontrar nuevas alternativas.</p>
+        <blockquote class="cita">Cambiar la dirección no necesariamente significa abandonar el propósito.</blockquote>
+      </div>
+      <div class="t f-lima c5">
+        <span class="lab">Lo que nos une</span>
+        <p class="frase-grande">No necesitamos que todos hagamos lo mismo. Necesitamos que cada uno haga mejor al resto.</p>
+      </div>
+      <div class="t f-papel c5">
+        <span class="lab">Cómo trabajamos · 5 pasos</span>
+        <ol class="metodo" id="metodo"></ol>
+      </div>
+      <div class="t f-hondo c7 logo-anat">
+        <span class="lab">Anatomía del logo</span>
+        <img src="assets/logo-pivots.webp" alt="Logotipo de Pivots" width="2000" height="667" loading="lazy">
+        <div class="notas-logo" id="logo-notas"></div>
+      </div>
+      <div class="t f-blanco c12 valores">
+        <span class="lab">Nuestra cultura</span>
+        <ul id="valores"></ul>
+      </div>
+    </div>
+    <div class="titulo-fila">
+      <h3 class="sub">Una letra por integrante</h3>
+      <span class="mono">Habilidad · fortalezas · aporte · rol · aprendizaje</span>
+    </div>
+    <div class="equipo" id="equipo"></div>
+  </section>
+
+  <div class="cinta" aria-hidden="true"><div class="cinta-track" data-cinta="Proyectos|Archivo|Proyectos|Archivo" data-flecha="↓"></div></div>
+
+  <!-- 02 ARCHIVO -->
+  <section class="marco sec" id="archivo" aria-labelledby="t-archivo">
+    <div class="cabeza">
+      <span class="vert mono">02 / Proyectos</span>
+      <h2 id="t-archivo">Archiv<span class="giro">o</span><span class="flecha" aria-hidden="true">↓</span></h2>
+      <p class="lead">Nueve proyectos de nuestro primer año en la mención, en orden cronológico. Cada ficha sigue el mismo recorrido: el desafío, lo que investigamos, las decisiones que tomamos, los resultados y sus límites, las competencias que pusimos en juego y la evidencia que lo respalda.</p>
+    </div>
+    <div class="comps" id="leyenda"></div>
+    <p class="fuente mono">Competencias del perfil de egreso de la Mención de Emprendimiento y Liderazgo de Equipos · Charla Menciones ICO UDP, 22/11/2025</p>
+    <div class="carrusel"><button class="car-btn prev" type="button" aria-label="Proyectos anteriores">←</button><div class="galeria" id="galeria"></div><button class="car-btn next" type="button" aria-label="Más proyectos">→</button></div>
+  </section>
+
+  <div class="cinta" aria-hidden="true"><div class="cinta-track" data-cinta="Hitos|Desafíos|Decisiones|Cambios"></div></div>
+
+  <!-- 03 TRAYECTORIA -->
+  <section class="marco sec" id="trayectoria" aria-labelledby="t-tray">
+    <div class="cabeza">
+      <span class="vert mono">03 / Evolución</span>
+      <h2 id="t-tray">Trayectori<span class="giro">a</span><span class="flecha" aria-hidden="true">→</span></h2>
+      <p class="lead">El año no fue una línea recta. Estos son los hitos que nos marcaron, los desafíos que nos frenaron, las decisiones que tomamos para salir de ellos y cómo fue cambiando nuestra forma de trabajar.</p>
+    </div>
+    <div class="bento">
+      <div class="t f-papel c12">
+        <div class="leyenda-tipos"><span class="tipo tipo-hito">Hito</span><span class="tipo tipo-desafio">Desafío</span><span class="tipo tipo-decision">Decisión</span><span class="tipo tipo-cambio">Cambio</span></div>
+        <div id="timeline"></div>
+      </div>
+    </div>
+    <div class="titulo-fila"><h3 class="sub">Fuera del aula</h3><span class="mono">Ecosistema, charlas y confianza</span></div>
+    <div class="exps" id="experiencias"></div>
+    <div class="titulo-fila"><h3 class="sub">Cómo cambió nuestra forma de trabajar</h3><span class="mono">Los tres frentes que reconocimos</span></div>
+    <div class="bento"><div class="t f-blanco c12" id="cambios"></div></div>
+  </section>
+
+  <div class="cinta" aria-hidden="true"><div class="cinta-track" data-cinta="Aprender|Cuestionar|Crear|Construir|Adaptarse"></div></div>
+
+  <!-- 04 APRENDIZAJES -->
+  <section class="marco sec" id="aprendizajes" aria-labelledby="t-apr">
+    <div class="cabeza">
+      <span class="vert mono">04 / Reflexión</span>
+      <h2 id="t-apr">Aprendizaje<span class="giro s-giro">s</span><span class="flecha" aria-hidden="true">→</span></h2>
+      <p class="lead">Cada aprendizaje parte de una situación concreta. Lo escribimos en tres tiempos: qué aprendimos, dónde lo vimos y qué hacemos distinto desde entonces.</p>
+    </div>
+    <div class="aprend" id="aprend"></div>
+    <div class="bento" style="margin-top: var(--g)">
+      <div class="t f-borde c7">
+        <span class="lab">Aprendizajes individuales</span>
+        <div id="individuales"></div>
+      </div>
+      <div class="t f-lima c5 cierre">
+        <span class="lab">Lo que todavía estamos aprendiendo</span>
+        <p>Reconocemos que aún estamos aprendiendo a trabajar juntos. La comunicación, la coordinación, el reparto de responsabilidades y mantener una dirección común son los frentes que más nos exigen.</p>
+        <p class="grande">Nuestra identidad no está terminada. Igual que nuestro logotipo, sigue en construcción.</p>
+      </div>
+    </div>
+  </section>
+
+  <div class="cinta" aria-hidden="true"><div class="cinta-track" data-cinta="Planificar|Coordinar|Entregar"></div></div>
+
+  <!-- 05 PROCESO -->
+  <section class="marco sec" id="proceso" aria-labelledby="t-proc">
+    <div class="cabeza">
+      <span class="vert mono">05 / Organización</span>
+      <h2 id="t-proc">Proces<span class="giro">o</span><span class="flecha" aria-hidden="true">→</span></h2>
+      <p class="lead">Cómo construimos este archivo entre el 22 de noviembre y el 4 de diciembre, según la Carta Gantt que entregamos: 17 tareas en seis etapas, con responsable, apoyo y fechas. La franja amarilla marca el día de hoy.</p>
+    </div>
+    <div class="bento">
+      <div class="t f-blanco c12">
+        <span class="lab">Carta Gantt · Portafolio Pivots</span>
+        <div class="gantt-scroll" tabindex="0" aria-label="Carta Gantt del portafolio, desplazable horizontalmente"><div class="gantt" id="gantt"></div></div>
+        <div class="gantt-ley mono"><span><i></i>Tarea</span><span><i class="s"></i>Sesión en sala</span><span><i class="h"></i>Hito o entrega</span><span><i class="t"></i>Hoy</span><span>Fuente: Carta Gantt entregada el 22/11</span></div>
+      </div>
+    </div>
+    <div class="titulo-fila"><h3 class="sub">Roles en el portafolio</h3><span class="mono">Un responsable por frente</span></div>
+    <div class="roles" id="roles"></div>
+    <div class="titulo-fila"><h3 class="sub">Bitácora de ajustes</h3><span class="mono">Qué cambió del plan y por qué · tarea 3</span></div>
+    <div class="bento"><div class="t f-papel c12" id="ajustes"></div></div>
+  </section>
+
+  <footer class="marco pie">
+    <div class="bento">
+      <div class="t f-lima c12">
+        <p class="pie-grande">Pensar distinto.<br>Avanzar juntos.</p>
+        <div class="pie-cols">
+          <div><span class="mono">Equipo</span>Pivots · Mención de Emprendimiento y Liderazgo en Equipos</div>
+          <div><span class="mono">Curso</span>Taller de Equipo y Proyecto · Examen final 2026 · FAE UDP</div>
+          <div><span class="mono">Presentación</span>Viernes 4 de diciembre de 2026</div>
+        </div>
+      </div>
+    </div>
+  </footer>
+</main>
+
+<!-- ================= VISTA FICHA ================= -->
+<main id="vista-ficha" class="marco" hidden></main>
+
+<div class="notas" role="region" aria-label="Notas de edición">
+  <span class="mono">Esta vista: <b id="cuenta">0</b> campos por completar</span>
+  <button type="button" id="btn-notas" aria-pressed="false">Ver versión limpia</button>
+</div>
+
+<script>
+/* =====================================================================
+   CONTENIDO DEL SITIO
+   Todo el texto vive aquí. Un valor null aparece en el sitio como
+   "Por completar" con la indicación de qué escribir.
+   ===================================================================== */
+// Texto pendiente dentro de un campo que ya tiene contenido.
+const PEND = h => `<span class="pend">${h}</span>`;
+
+// Competencias del perfil de egreso de la Mención de Emprendimiento y Liderazgo de Equipos
+// (Charla Menciones ICO UDP, 22/11/2025).
+const COMPETENCIAS = {
+  C1: { nombre: "Identificar oportunidades", desc: "Detectar problemas y oportunidades de negocio en distintos contextos, con impacto real en personas, organizaciones o comunidades." },
+  C2: { nombre: "Diseñar soluciones innovadoras", desc: "Idear, prototipar y validar soluciones que generen valor, con creatividad y foco en el usuario." },
+  C3: { nombre: "Liderar equipos y coordinar roles", desc: "Movilizar personas y recursos, integrar miradas distintas y coordinar roles para lograr mejores resultados." },
+  C4: { nombre: "Decidir bajo incertidumbre", desc: "Tomar decisiones con criterio y análisis, evaluar riesgos y viabilidad, y ajustar el rumbo cuando la evidencia lo pide." },
+  C5: { nombre: "Comunicar con impacto", desc: "Presentar ideas y propuestas con claridad a distintos públicos, en forma oral, escrita y visual." },
+  C6: { nombre: "Compromiso ético y sostenible", desc: "Integrar responsabilidad social y sostenibilidad para generar impacto económico, social y ambiental." }
+};
+
+// Posición de cada persona en la foto sin fondo, de izquierda a derecha (x%, y% del recorte).
+const CARAS = [[40.9, 62.8], [48.9, 58.0], [48.2, 69.5], [55.5, 65.0], [61.6, 64.0], [67.6, 61.5]];
+
+// cara: número de la persona en la foto (1 a 6, de izquierda a derecha) o null para mostrar solo la letra.
+// rol: rol en el portafolio según la Carta Gantt entregada el 22/11.
+const EQUIPO = [
+  { letra: "P", adjetivo: "Propositivo", nombre: "Cristóbal Aedo", cara: 6, habilidad: "Creatividad y comunicación",
+    fortalezas: "Transforma ideas en conceptos, identidades y propuestas visuales. Maneja diseño, marketing, desarrollo multimedia y presentaciones, y sabe conciliar perspectivas distintas para encontrar una dirección común.",
+    aporte: "Imaginar, diseñar y comunicar.", rol: "Diseño visual e identidad: referentes, paleta, tipografía, wireframes y edición de imágenes.", aprendizaje: null },
+  { letra: "I", adjetivo: "Ingeniosa", nombre: "Francisca Rojas", cara: 3, habilidad: "Organización y pensamiento crítico",
+    fortalezas: "Gestiona al equipo, organiza proyectos y resuelve problemas. Su mirada crítica cuestiona ideas, detecta puntos ciegos y nos mantiene enfocados. Es directa, colaborativa y comprometida con el trabajo colectivo.",
+    aporte: "Organizar, cuestionar y orientar.", rol: "Dirección editorial y narrativa: concepto, mapa del sitio, plantilla de ficha y edición final de textos.", aprendizaje: null },
+  { letra: "V", adjetivo: "Voluntariosa", nombre: "Valeria Valdivia", cara: 4, habilidad: "Ejecución y organización",
+    fortalezas: "Proactiva, ordenada y firme con sus ideas. Destaca en gestión, ejecución de tareas, coordinación y comunicación formal; convierte ideas en acciones y facilita la relación con organizaciones externas.",
+    aporte: "Gestionar, coordinar y ejecutar.", rol: "Coordinación general y planificación: Carta Gantt, bitácora de ajustes, guion de la presentación y entregas.", aprendizaje: null },
+  { letra: "O", adjetivo: "Organizado", nombre: "Mauricio Concha", cara: 2, habilidad: "Estrategia y análisis",
+    fortalezas: "Mirada analítica, práctica y estratégica. Estructura problemas complejos, encuentra alternativas, trabaja bien bajo presión e improvisa cuando hace falta. Su capacidad comunicativa fortalece presentaciones y decisiones.",
+    aporte: "Analizar, estructurar y definir estrategias.", rol: "Competencias y control de calidad: perfil de egreso en cada ficha y revisión contra la rúbrica.", aprendizaje: null },
+  { letra: "T", adjetivo: "Tecnológico", nombre: "David Riveros", cara: 5, habilidad: "Desarrollo tecnológico",
+    fortalezas: "Programación, inteligencia artificial, análisis de datos y prototipado. Convierte ideas abstractas en soluciones concretas y funcionales, con liderazgo, capacidad de ejecución y adaptabilidad.",
+    aporte: "Desarrollar, prototipar y materializar.", rol: "Desarrollo web y plataforma: elige la plataforma, monta el sitio, carga contenidos y lo publica.", aprendizaje: null },
+  { letra: "S", adjetivo: "Sociable", nombre: "Jorge Winter", cara: 1, habilidad: "Adaptabilidad y conexión",
+    fortalezas: "Creativo, optimista, colaborador y sociable. Se adapta a distintas situaciones, explica ideas complejas y genera relaciones. Aporta nuevas perspectivas cuando el equipo se bloquea y nos conecta con oportunidades externas.",
+    aporte: "Conectar, colaborar y adaptarse.", rol: "Archivo y evidencias: inventario de proyectos, carpeta de evidencias y contexto de cada una.", aprendizaje: null }
+];
+
+const METODO = [
+  ["Comprender", "Entender el problema antes de proponer soluciones."],
+  ["Abrir", "Generar alternativas en vez de casarnos con la primera idea."],
+  ["Discutir", "Poner sobre la mesa perspectivas distintas."],
+  ["Desarrollar", "Convertir la mejor alternativa en una propuesta concreta."],
+  ["Pivotar", "Modificarla cuando lo que aprendemos lo pide."]
+];
+
+const VALORES = ["Confianza y respeto", "Comunicación abierta", "Libertad para proponer ideas", "Responsabilidad individual y colectiva", "Colaboración y complementariedad", "Capacidad de adaptación", "Pensamiento crítico", "Orientación a resultados", "Aprender de los errores", "Humor y buenas relaciones"];
+
+const LOGO_NOTAS = [
+  ["P", "La P más ancha", "El espacio que necesitamos al comenzar un proyecto para comprender el problema y encontrar una dirección."],
+  ["↕", "Alturas distintas", "Los altos y bajos de cada proyecto. Emprender no es un proceso lineal."],
+  ["S", "La S invertida", "Mirar hacia atrás, cuestionar decisiones y pivotar para seguir avanzando."],
+  ["≠", "Composición irregular", "Una identidad todavía en construcción, igual que nosotros como estudiantes y futuros emprendedores."]
+];
+
+function proyecto(n, datos) {
+  const base = {
+    id: "proyecto-" + n, num: n,
+    nombre: null, marca: null, contexto: null, periodo: null, semestre: null, ramo: null, equipo: null,
+    desafio: null, resumenDesafio: null,
+    investigacion: { metodos: null, hallazgos: [null, null, null] },
+    decisiones: [ { que: null, porque: null, efecto: null }, { que: null, porque: null, efecto: null }, { que: null, porque: null, efecto: null } ],
+    resultados: null, limitaciones: null,
+    competencias: [],
+    aprendizajes: null, mejoras: null,
+    evidencias: [
+      { tipo: "Registro de investigación", etapa: "Investigación", img: null, que: null, porque: null },
+      { tipo: "Fotografía del proceso", etapa: "Proceso", img: null, que: null, porque: null },
+      { tipo: "Prototipo o resultado", etapa: "Resultados", img: null, que: null, porque: null }
+    ]
+  };
+  return Object.assign(base, datos);
+}
+
+// Un proyecto por carpeta del Drive de Pivots, más el PechaKucha de identidad. Orden cronológico.
+const PROYECTOS = [
+  proyecto("01", {
+    nombre: "Captura el Momento", marca: "Money Maker",
+    contexto: "Desafío Money Maker · venta en terreno en el Parque Araucano",
+    periodo: "Marzo 2026", semestre: 1,
+    equipo: PEND("Integrantes que participaron"),
+    resumenDesafio: "Generar ingresos reales en una sola jornada con una idea propia.",
+    desafio: "El desafío Money Maker pedía salir a vender y facturar con una idea propia. Propusimos “Captura el Momento”: sesiones de fotos profesionales en el Parque Araucano para familias, parejas y dueños con sus mascotas, con la pregunta “¿Cuándo fue la última vez que se sacaron una foto profesional con alguien que aman?”.",
+    investigacion: {
+      metodos: "Validamos directamente en terreno: un sábado de 10:30 a 14:30 ofrecimos la experiencia a quienes pasaban por el parque y ajustamos la oferta según lo que la gente respondía.",
+      hallazgos: [
+        "Lo que suponíamos y lo que el cliente valoraba eran cosas distintas. Fue la primera vez que la realidad nos lo mostró.",
+        "El valor no estaba en el producto sino en la experiencia de capturar un momento con alguien querido.",
+        "Las fotos generadas con IA que incluíamos no eran valoradas y nos quitaban mucho tiempo."
+      ]
+    },
+    decisiones: [
+      { que: "Salir a vender en terreno en vez de seguir puliendo la idea.", porque: "Solo con clientes reales podíamos saber si había disposición a pagar.", efecto: "9 clientes y $58.000 en 4 horas." },
+      { que: "Cambiar la propuesta de valor de “¿Dónde terminan tus recuerdos?” a “¿Por qué una foto con cámara se siente más especial?”.", porque: "En terreno vimos que la gente compraba la experiencia, no el archivo digital.", efecto: "La propuesta se centró en el valor emocional del momento." },
+      { que: "Sacar las fotos con IA de la oferta.", porque: "Los clientes no las valoraban y consumían mucho tiempo.", efecto: "Una oferta más simple, enfocada en la foto con cámara." }
+    ],
+    resultados: "9 clientes atendidos y $58.000 en ingresos en 4 horas, es decir $14.500 por hora. Con una inversión inicial de $20.000 en llaveros, la utilidad fue de $38.000. Validamos que existe disposición real a pagar por la experiencia.",
+    limitaciones: "Fue una sola jornada de cuatro horas en un solo lugar: valida la disposición a pagar, pero no la demanda sostenida en el tiempo.",
+    competencias: [
+      { c: "C1", accion: "Detectamos una oportunidad en los momentos cotidianos de familias y dueños de mascotas en un parque concurrido.", evidencia: "E1 · Video del registro en terreno" },
+      { c: "C4", accion: "Cambiamos la propuesta de valor y sacamos las fotos con IA en plena jornada, a partir de lo que veíamos en los clientes.", evidencia: "E2 · Propuesta de valor inicial y final" },
+      { c: "C2", accion: "Diseñamos una experiencia completa: sesión, entrega por correo y llavero como recuerdo físico.", evidencia: "E3 · Estado de resultados" }
+    ],
+    aprendizajes: "Una buena idea no es suficiente si no se valida en la realidad. Aprendimos a adaptarnos rápido, escuchar al cliente y ajustar las decisiones con evidencia real: las personas no compran solo un servicio, compran el valor emocional que les entrega.",
+    evidencias: [
+      { tipo: "Video del registro en terreno", etapa: "Proceso", img: "assets/proyectos/01-captura-el-momento/evidencias/E1-video-registro-en-terreno/Captura el momento.png", fit: "contain", link: "https://drive.google.com/file/d/1i3AopJVqaB4mbbqJyi-58bApbiH8KTRX/view?usp=sharing", que: "Registro en video de la jornada en el Parque Araucano.", porque: "Respalda la decisión D1 y el resultado de ventas." },
+      { tipo: "Propuesta de valor inicial y final", etapa: "Decisiones", img: ["assets/proyectos/01-captura-el-momento/evidencias/E2-propuesta-de-valor-inicial-y-final/Propuesta de valor inicio.png", "assets/proyectos/01-captura-el-momento/evidencias/E2-propuesta-de-valor-inicial-y-final/Propuesta de valor final.png"], fit: "contain", que: "De “¿Dónde terminan tus recuerdos?” a “¿Por qué una foto con cámara se siente más especial?”.", porque: "Respalda las decisiones D2 y D3." },
+      { tipo: "Estado de resultados", etapa: "Resultados", img: null, que: "Ingresos $58.000 · inversión $20.000 · utilidad $38.000 · $14.500 por hora.", porque: "Respalda el resultado económico." }
+    ]
+  }),
+
+  proyecto("02", {
+    nombre: "Lápiz Solidario", marca: "América Solidaria",
+    contexto: "Desafío UDP · América Solidaria · Doble Diamante",
+    periodo: "Abril–mayo 2026", semestre: 1,
+    ramo: "Proyecto Integral de 7° semestre",
+    equipo: "Cristóbal Aedo y Mauricio Concha (subequipo de Pivots)",
+    resumenDesafio: "Captar 900 socios recurrentes o recaudar $10 millones para América Solidaria.",
+    desafio: "América Solidaria nos planteó captar 900 nuevos socios recurrentes o recaudar $10 millones en una donación única. Nuestro primer impulso fue pensar en soluciones, pero nos frenaron: primero había que levantar información, porque las suposiciones no se aceptan y todo dato se respalda.",
+    investigacion: {
+      metodos: "Seguimos el Doble Diamante. Aplicamos una encuesta (30 respuestas) y 5 entrevistas, entre ellas al subdirector de Identidad de América Solidaria y a una ex donante de Greenpeace. Usamos arquetipos, perfil de cliente y How Might We.",
+      hallazgos: [
+        "73% no sabe qué hace América Solidaria y 70% no la conocía o no estaba seguro.",
+        "El freno número uno para donar es el compromiso mensual rígido, no el monto.",
+        "La fundación no tenía community manager para redes sociales, lo que abría una oportunidad. Una ex donante sugirió montos bajos para evitar la deserción."
+      ]
+    },
+    decisiones: [
+      { que: "Ajustar el How Might We y enfocarnos en jóvenes de 20 a 30 años.", porque: "Era el rango etario que América Solidaria no estaba atacando.", efecto: "Un diagnóstico más específico en la segunda presentación." },
+      { que: "Soltar nuestras tres ideas iniciales: plataforma más intuitiva, crowdfunding en la web y campaña masiva.", porque: "Los profesores las consideraron por debajo de lo esperado: nos estábamos quedando en lo convencional.", efecto: "Volvimos a investigar qué hacían otras fundaciones en el mundo." },
+      { que: "Pivotar a Cause Related Marketing: el Lápiz DESTINO a $1.990 en tiendas de conveniencia.", porque: "La campaña “Pastillas contra el dolor ajeno” de Médicos Sin Fronteras mostró que una compra simple con narrativa evita el compromiso mensual rígido.", efecto: "Una propuesta mucho mejor recibida, validada con encargados de sostenibilidad de cadenas de conveniencia." }
+    ],
+    resultados: "Propuesta final “Lápiz Solidario”: un lápiz con la narrativa “Un lápiz para ti, una oportunidad para que un adolescente escriba su futuro”, display en caja y QR para conocer la fundación y hacerse socio. Diseñamos el customer journey completo en 9 etapas y contactamos por LinkedIn a responsables de sostenibilidad de Pronto, OXXO, upa! y aStop, que validaron la idea.",
+    limitaciones: "La validación con retail fue de opinión, no de venta: advirtieron resguardos en logística y comisiones que no alcanzamos a resolver.",
+    competencias: [
+      { c: "C1", accion: "Diagnosticamos por qué la gente no dona: desconocimiento de la fundación y rechazo al compromiso mensual.", evidencia: "E1 · Encuesta en redes" },
+      { c: "C4", accion: "Soltamos tres ideas rechazadas y pivotamos a un modelo de Cause Related Marketing.", evidencia: "E3 · Prototipo del display" },
+      { c: "C6", accion: "Diseñamos un mecanismo de compra que financia talleres para adolescentes.", evidencia: "E2 · Customer journey" }
+    ],
+    aprendizajes: "“Enamórate del problema, no de la solución” (Uri Levine). Pivotar no es fallar: soltar rápido las primeras ideas nos llevó a una propuesta mejor.",
+    mejoras: "Validar antes si las personas realmente usarían la solución, y no solo si les parece una buena idea.",
+    evidencias: [
+      { tipo: "Encuesta en redes", etapa: "Investigación", img: "assets/ev/as-encuesta.jpg", que: "Pieza con la que convocamos a donantes y no donantes a responder la encuesta.", porque: "Respalda los hallazgos H1 y H2." },
+      { tipo: "Customer journey map", etapa: "Proceso", img: "assets/ev/as-journey.jpg", fit: "contain", que: "Recorrido de 9 etapas de una persona de 20 a 40 años, desde la tienda hasta hacerse socia.", porque: "Respalda la decisión D3." },
+      { tipo: "Prototipo digital del display", etapa: "Decisiones", img: "assets/ev/as-prototipo.jpg", que: "Maqueta del display DESTINO en caja, con QR y lápices de colores.", porque: "Materializa el pivote de la decisión D3." },
+      { tipo: "Carta Gantt de la última semana", etapa: "Proceso", img: "assets/ev/as-gantt.jpg", fit: "contain", que: "Reparto de tareas entre Cristóbal (C) y Mauricio (M): contactar tiendas, preparar el pitch y sacar aprendizajes.", porque: "Muestra cómo nos organizamos para cerrar." }
+    ]
+  }),
+
+  proyecto("03", {
+    nombre: "UniVuelta",
+    contexto: "Emprendimiento Disciplinado · prof. Christian Cáceres",
+    periodo: "Primer semestre 2026", semestre: 1,
+    ramo: "Emprendimiento Disciplinado",
+    equipo: "Cristóbal Aedo, David Riveros y Valeria Valdivia",
+    resumenDesafio: "Que volver a casa no sea tan difícil para estudiantes foráneos.",
+    desafio: "Miles de estudiantes de regiones estudian en Santiago y necesitan volver a casa seguido: 1 de cada 2 que deja su región elige Santiago (SIES Mineduc, 2025). Los pasajes son caros, los horarios no se adaptan a la vida universitaria y las alternativas informales generan desconfianza.",
+    investigacion: {
+      metodos: "Encuesta exploratoria a estudiantes foráneos, tres entrevistas en profundidad y, después, seis validaciones del prototipo con estudiantes que viajan a Los Andes, Puerto Montt, Frutillar, Rancagua, Linares y Viña del Mar.",
+      hallazgos: [
+        "77% no pudo volver a casa cuando quería en los últimos seis meses, y 59% simplemente no viaja si no encuentra una opción conveniente.",
+        "Las barreras principales son el precio (36%), los horarios (27%) y la falta de cupos (23%). La consecuencia más repetida: ver menos a la familia (59%).",
+        "El presupuesto cambia semana a semana, así que deciden tarde. Las usuarias valoran poder filtrar conductoras mujeres."
+      ]
+    },
+    decisiones: [
+      { que: "Dejar de presentarnos como un “BlaBlaCar chileno” y posicionarnos como red universitaria verificada.", porque: "Era una posición débil frente a una app masiva.", efecto: "Competimos por confianza y comunidad, no por tamaño." },
+      { que: "Verificar a cada usuario con carnet y credencial universitaria.", porque: "La confianza no podía ser solo un mensaje.", efecto: "La confianza pasó a ser parte de la arquitectura del producto." },
+      { que: "Agregar filtro de conductoras mujeres, gustos musicales y búsqueda rápida.", porque: "Las entrevistas mostraron necesidad de control, señales humanas y decisiones de último minuto.", efecto: "Funciones que responden a dolores concretos." },
+      { que: "Lanzar un MVP asistido con backend y coordinación manual.", porque: "El producto podía validarse antes de automatizarlo todo.", efecto: "Pasamos de mockup a prototipo funcional." }
+    ],
+    resultados: "Un prototipo funcional con backend, base de datos, registro de usuarios, verificación con carnet y credencial, publicación y visualización de viajes. Seis estudiantes lo probaron y valoraron la seguridad y la posibilidad de socializar en el viaje.",
+    limitaciones: "La encuesta fue exploratoria (sirve para entender patrones, no para inferir) y la coordinación de viajes todavía es manual.",
+    competencias: [
+      { c: "C1", accion: "Cuantificamos el problema con datos propios y del SIES antes de diseñar la solución.", evidencia: "E1 · Resultados de la encuesta" },
+      { c: "C2", accion: "Llevamos la idea de mockup a un MVP con backend y verificación de identidad.", evidencia: "E2 · Prototipo funcional" },
+      { c: "C4", accion: "Reposicionamos la propuesta y agregamos funciones a partir de cada validación.", evidencia: "E3 · Tabla de aprendizajes e iteraciones" }
+    ],
+    aprendizajes: "Lo que aprendimos de los usuarios cambió la solución. Cada entrevista dejó una iteración concreta en el producto.",
+    evidencias: [
+      { tipo: "Resultados de la encuesta", etapa: "Investigación", img: "assets/proyectos/03-univuelta/evidencias/E1-resultados-de-la-encuesta/Captura de pantalla 2026-12-01 003034.png", fit: "contain", que: "77% no pudo volver cuando quería · 59% no viaja sin opción conveniente.", porque: "Respalda los hallazgos H1 y H2." },
+      { tipo: "Prototipo funcional", etapa: "Resultados", img: "assets/proyectos/03-univuelta/evidencias/E2-prototipo-funcional/Captura de pantalla 2026-12-01 003059.png", fit: "contain", que: PEND("Captura del prototipo (registro, verificación o publicación de viaje)."), porque: "Respalda la decisión D4." },
+      { tipo: "Tabla de aprendizajes e iteraciones", etapa: "Decisiones", img: "assets/proyectos/03-univuelta/evidencias/E3-tabla-de-aprendizajes-e-iteraciones/Captura de pantalla 2026-12-01 003116.png", fit: "contain", que: "Seis aprendizajes con la iteración aplicada en cada uno, presentados en la Solemne 3.", porque: "Respalda las decisiones D1 a D3." }
+    ]
+  }),
+
+  proyecto("04", {
+    nombre: "AuraRed y Brújula Azul", marca: "Desafío Futuro Copec",
+    contexto: "Desafío Futuro Copec Avonni 2026 · eje Bienestar y calidad de vida",
+    periodo: "Primer semestre 2026", semestre: 1,
+    ramo: "Concurso externo, con apoyo de la Plataforma de Emprendimiento e Innovación (PLEIN) UDP",
+    equipo: "AuraRed: David Riveros (líder), Valeria Valdivia y Jorge Winter, con dos compañeros externos. Brújula Azul: Cristóbal Aedo con dos compañeros de la mención.",
+    resumenDesafio: "Postular dos innovaciones de bienestar al Desafío Futuro Copec.",
+    desafio: "El Desafío Futuro Copec Avonni invitaba a postular innovaciones de impacto. Pivots se dividió para abordarlo desde dos problemas distintos de bienestar: la incertidumbre de esperar transporte público en sectores periféricos y rurales (AuraRed), y la falta de psicoeducación en madres, padres y cuidadores de niños con TEA (Brújula Azul).",
+    investigacion: {
+      metodos: "AuraRed conversó con usuarios del transporte en distintos puntos de la región y revisó estudios de movilidad. Brújula Azul hizo entrevistas en profundidad a una psicóloga clínica, a una psicopedagoga especialista en TEA y a madres de niños neurodivergentes.",
+      hallazgos: [
+        "Transporte: la partición modal del transporte público bajó de 30,1% a 25,1% y en horas punta hay esperas de 30 a 40 minutos. Sin información en tiempo real, la espera se vuelve tiempo muerto.",
+        "TEA: 1 de cada 51 niños en Chile tiene TEA (Sochipe, 2021). Sin psicoeducación, la madre interpreta una crisis sensorial como una rabieta y el estrés se vuelve crónico.",
+        "Brújula Azul cambió por completo cuando una profesora nos dijo que no entendíamos el problema y fuimos ese mismo día a entrevistar a madres en terreno."
+      ]
+    },
+    decisiones: [
+      { que: "Dividirnos en dos equipos, cada uno con compañeros externos.", porque: "Queríamos desarrollar autonomía, explorar perspectivas distintas y aprovechar las capacidades individuales.", efecto: "Dos postulaciones completas desde problemas distintos." },
+      { que: "AuraRed: crowdsourcing hiperlocal en vez de depender del GPS de las flotas.", porque: "En sectores rurales la cobertura es mala y los servicios locales no están en las apps globales.", efecto: "Prototipo inicial con mapa interactivo (Leaflet.js), chat en vivo y un diario mural digital." },
+      { que: "Brújula Azul: un QR en la sala de espera que abre una guía psicoeducativa sin app ni registro.", porque: "La sala de espera es el único momento en que la madre ya está disponible, con veinte minutos y un teléfono.", efecto: "Contenido clínicamente validado en 2 a 4 minutos, en el tiempo que ya dedica a esperar." }
+    ],
+    resultados: "Dos postulaciones completas al Desafío Futuro Copec Avonni 2026: AuraRed en etapa de prototipo inicial funcional y Brújula Azul con evidencia cualitativa transcrita de tres entrevistas en profundidad. " + PEND("Resultado de la postulación."),
+    limitaciones: "Ninguna de las dos soluciones se probó todavía con usuarios en su contexto real (paraderos o centros de terapia).",
+    competencias: [
+      { c: "C3", accion: "Nos dividimos en dos equipos mixtos y cada uno se organizó con roles propios.", evidencia: "E1 · Formularios de postulación" },
+      { c: "C2", accion: "AuraRed construyó un prototipo con mapa y chat; Brújula Azul diseñó el flujo QR y su guía.", evidencia: "E2 · Prototipos" },
+      { c: "C6", accion: "Ambos proyectos abordan bienestar e inclusión: territorios rurales y familias con TEA.", evidencia: "E3 · Transcripciones de entrevistas" }
+    ],
+    aprendizajes: "Dividirnos también puede sumar: dos equipos nos dieron autonomía y más de una mirada. En ambos aprendimos lo mismo: enamorarse del problema y no de la solución, e ir a escuchar antes de proponer.",
+    evidencias: [
+      { tipo: "Formularios de postulación", etapa: "Resultados", img: "assets/proyectos/04-aurared-y-brujula-azul/evidencias/E1-formularios-de-postulacion/postulacion-copec-enviada.png", fit: "contain", que: "Postulaciones de AuraRed y Brújula Azul al Desafío Futuro Copec Avonni 2026.", porque: "Respalda la decisión D1." },
+      { tipo: "Prototipos", etapa: "Decisiones", img: "assets/proyectos/04-aurared-y-brujula-azul/evidencias/E2-prototipos/brujula-azul-plataforma.jpg", fit: "contain", link: "aurared/index.html", linkTxt: "Abrir prototipo de AuraRed ↗", que: "Lámina de la plataforma Brújula Azul y prototipo navegable de AuraRed.", porque: "Respalda las decisiones D2 y D3." },
+      { tipo: "Transcripciones de entrevistas", etapa: "Investigación", img: null, que: "Tres entrevistas en profundidad de Brújula Azul (psicóloga clínica, psicopedagoga y madre).", porque: "Respalda el hallazgo H2." }
+    ]
+  }),
+
+  proyecto("05", {
+    nombre: "Salimos a Recreo", marca: "América Solidaria",
+    contexto: "Desafío TEP 24 horas · primer proyecto como L@S PIVOT",
+    periodo: "24 de junio – agosto 2026", semestre: 1,
+    ramo: "Taller de Equipo y Proyecto · Proyecto Integral de 7° semestre",
+    equipo: "Los seis: Francisca (líder e implementación), Cristóbal (coordinación y gestión), Valeria (diseño de experiencia), Mauricio (vinculación corporativa), Jorge (comunicaciones y narrativa) y David (prototipo 3D).",
+    resumenDesafio: "Captar 100 nuevos socios para América Solidaria en el Mes de la Juventud.",
+    desafio: "En un desafío de 24 horas teníamos que convertir una idea en un proyecto ejecutable para América Solidaria, con la meta de captar al menos 100 nuevos socios recurrentes durante agosto de 2026. Fue el primer proyecto en que trabajamos los seis juntos, con el nombre L@S PIVOT.",
+    investigacion: {
+      metodos: "Hicimos un banco de ocho ideas (bingo solidario, centros de padres, pintar colegios, voluntariado corporativo, silla musical, lápices en tiendas, intervenciones en Metro y pausa activa corporativa) y evaluamos fortalezas y motivos de cada una.",
+      hallazgos: [
+        "El público con mayor capacidad de donación mensual está en las empresas: trabajadores de 25 a 45 años.",
+        "Todos recordamos el recreo del colegio con nostalgia: es un detonante emocional compartido.",
+        "Sin un cierre claro, la emoción no se convierte en inscripción."
+      ]
+    },
+    decisiones: [
+      { que: "Elegir la pausa activa corporativa entre ocho ideas, integrando partes de otras tres.", porque: "Llega a un público con capacidad de donación, genera experiencia antes del pitch y es replicable.", efecto: "“Salimos a Recreo”: juego, reflexión y QR para hacerse socio en 30 minutos." },
+      { que: "Formalizar roles, un tablero Trello y una Carta Gantt de 22 tareas.", porque: "Queríamos pasar de una idea a un proyecto ejecutable, no improvisar.", efecto: "Cada integrante con responsabilidades, hitos y fechas comprometidas." },
+      { que: "Diseñar versiones de 15, 25 y 40 minutos y un QR de seguimiento.", porque: "Detectamos el riesgo de que las empresas no tuvieran tiempo.", efecto: "La versión para empresas quedó en 30 minutos, adaptable de 20 a 40." }
+    ],
+    resultados: "Presentamos la propuesta a América Solidaria el 1 de julio, con un informe de gestión, matriz de ocho riesgos y próximos pasos. Para agosto preparamos la presentación y el brochure para empresas: activación de 30 minutos y aporte visible en colegios, como pintar canchas y exhibir mensajes de los trabajadores. " + PEND("Cuántas empresas participaron y cuántos socios se captaron."),
+    limitaciones: "La conversión estimada de 15–30% era un supuesto sin datos reales, al cierre del informe no teníamos ninguna empresa confirmada y el prototipo 3D aún no existía.",
+    competencias: [
+      { c: "C3", accion: "Asignamos seis roles con responsabilidades e hitos, y un tablero compartido con América Solidaria.", evidencia: "E1 · Informe de gestión" },
+      { c: "C2", accion: "Combinamos tres ideas del banco en una experiencia nueva para empresas.", evidencia: "E2 · Banco de ideas" },
+      { c: "C4", accion: "Identificamos ocho riesgos con impacto y acción preventiva antes de salir a terreno.", evidencia: "E3 · Matriz de riesgos" }
+    ],
+    aprendizajes: "Tener una buena propuesta no basta si aún no la hemos probado. Fuimos honestos con lo que nos preocupaba y lo convertimos en tareas con responsable y fecha.",
+    evidencias: [
+      { tipo: "Informe de gestión", etapa: "Proceso", img: null, que: "Roles, Trello, Carta Gantt de 22 tareas, riesgos y próximos pasos.", porque: "Respalda la decisión D2." },
+      { tipo: "Banco de ideas", etapa: "Investigación", img: null, que: "Ocho alternativas con fortalezas, motivo y estado (descartada, integrada o seleccionada).", porque: "Respalda la decisión D1." },
+      { tipo: "Matriz de riesgos", etapa: "Decisiones", img: null, que: "Ocho riesgos con impacto y acción preventiva.", porque: "Respalda la decisión D3." },
+      { tipo: "Brochure para empresas", etapa: "Resultados", img: "assets/proyectos/05-salimos-a-recreo/evidencias/E4-brochure-para-empresas/Captura de pantalla 2026-12-01 173612.png", fit: "contain", que: "Brochure “¿Hace cuánto no salen a recreo?” para las empresas.", porque: "Es la propuesta final para las empresas." }
+    ]
+  }),
+
+  proyecto("06", {
+    nombre: "El nacimiento del equipo", marca: "PechaKucha",
+    contexto: "PechaKucha grupal · identidad colectiva de Pivots",
+    periodo: "Agosto 2026", semestre: 2,
+    ramo: "Taller de Equipo y Proyecto (TEP)",
+    equipo: "Los seis integrantes",
+    resumenDesafio: "Construir el primer relato oficial de Pivots.",
+    desafio: "El encargo pedía explicar quiénes somos como equipo y qué se puede esperar de nosotros, no solo listar actividades. Teníamos que mostrar una identidad colectiva que superara la suma de las características individuales, en un formato exigente: 20 diapositivas de 20 segundos con avance automático (6 minutos y 40 segundos) y la participación de los seis.",
+    investigacion: {
+      metodos: "Partimos de las descripciones individuales de cada integrante y de las experiencias que habíamos compartido, para encontrar qué nos une y en qué nos diferenciamos.",
+      hallazgos: [
+        "Nuestra fortaleza no está en las habilidades individuales sino en cómo se complementan: estratégica, creativa, tecnológica, organizacional, comunicacional y relacional.",
+        "Cada integrante encarna una característica que calza con una letra del nombre: Propositivo, Ingeniosa, Voluntariosa, Organizado, Tecnológico y Sociable.",
+        "No somos un equipo porque siempre estemos de acuerdo, sino porque queremos avanzar juntos incluso cuando pensamos distinto."
+      ]
+    },
+    decisiones: [
+      { que: "Llamarnos Pivots.", porque: "Pivotar es cambiar de dirección a partir de lo aprendido; equivocarse y replantear también es avanzar.", efecto: "El nombre pasó a describir nuestra forma de trabajar: cuestionar, ajustar y seguir." },
+      { que: "Un logotipo con la P más ancha, letras de distintas alturas y la S invertida.", porque: "Cada rasgo cuenta algo del proceso: espacio para entender el problema, altos y bajos, y la capacidad de mirar atrás y pivotar.", efecto: "Una identidad que se declara en construcción, igual que nosotros." },
+      { que: "Morado #550ABA, verde lima #E4FF00 y la tipografía Andreas.", porque: "Queríamos transmitir creatividad, juventud y energía, lejos de una identidad corporativa tradicional.", efecto: "Es la base visual de todo lo que hacemos, incluido este sitio." }
+    ],
+    resultados: "Una identidad visual completa (logotipo, paleta y tipografía), el acrónimo P-I-V-O-T-S con el aporte de cada integrante y un relato de 20 diapositivas presentado por los seis. " + PEND("Nota o feedback recibido."),
+    limitaciones: "El acrónimo, el slogan y el orden de las diapositivas quedaron como propuestas en nuestro documento base. " + PEND("Qué se usó finalmente y qué faltó."),
+    competencias: [
+      { c: "C5", accion: "Construimos el primer relato oficial del equipo en formato PechaKucha: 20 diapositivas de 20 segundos con los seis integrantes.", evidencia: "E4 · Presentación final" },
+      { c: "C2", accion: "Diseñamos la identidad visual: logotipo con S invertida, paleta morado y lima, tipografía Andreas.", evidencia: "E2 · Lámina de identidad visual" },
+      { c: "C3", accion: "Definimos el aporte de cada integrante y cómo se complementan: una letra de PIVOTS por persona.", evidencia: "E3 · Tabla de complementariedad" }
+    ],
+    aprendizajes: "Definir quiénes somos nos obligó a reconocer también lo que nos falta: comunicación, coordinación, reparto de responsabilidades y mantener una dirección común.",
+    evidencias: [
+      { tipo: "Fotografía del equipo", etapa: "Proceso", img: "assets/equipo.jpg", que: "La foto oficial de Pivots.", porque: PEND("Dónde y para qué se tomó.") },
+      { tipo: "Lámina de identidad visual", etapa: "Decisiones", img: "assets/identidad-visual.jpg", que: "Logotipo, paleta (#550ABA y #E4FF00) y tipografía Andreas.", porque: "Respalda las decisiones D2 y D3." },
+      { tipo: "Tabla de complementariedad", etapa: "Investigación", img: "assets/proyectos/06-el-nacimiento-del-equipo/evidencias/E3-tabla-de-complementariedad/complementariedad.jpg", fit: "contain", que: "El aporte principal de cada integrante en tres verbos.", porque: "Respalda el hallazgo H1 y la competencia C3." },
+      { tipo: "Presentación final", etapa: "Resultados", img: "assets/proyectos/06-el-nacimiento-del-equipo/evidencias/E4-presentacion-final/estructura-20-diapositivas.jpg", fit: "contain", que: "Estructura de las 20 diapositivas del PechaKucha, según el documento maestro del equipo.", porque: "Es el resultado del encargo." }
+    ]
+  }),
+
+  proyecto("07", {
+    nombre: "FRESCA",
+    contexto: "Taller de Emprendimiento Disciplinar (MIT) y GLAB · “La revolución parte por la boca”",
+    periodo: "Agosto–octubre 2026", semestre: 2,
+    ramo: "Taller de Emprendimiento Disciplinar (ICO09429) · prof. Christian Cáceres",
+    equipo: "Cristóbal Aedo, Francisca Rojas y Valeria Valdivia",
+    resumenDesafio: "Que cambiar el cepillo de dientes no signifique botar todo el cepillo.",
+    desafio: "Los cepillos de dientes convencionales se desechan completos cuando se gastan las cerdas, aunque el mango podría seguir usándose. Además, al estar hechos de distintos materiales, su reciclaje es complejo y terminan en la basura. Chile generó cerca de 19,6 millones de toneladas de residuos en 2023 (0,85 kg por persona al día).",
+    investigacion: {
+      metodos: "Seguimos el método Disciplined Entrepreneurship de Bill Aulet, con una regla inicial: prohibido diseñar una solución antes de entender el problema. Encuestamos a 150 personas sobre hábitos, barreras e intención de prueba, aplicamos un protocolo de entrevistas y entrevistamos a una odontóloga.",
+      hallazgos: [
+        "92% usa cepillos plásticos convencionales y los cambia de 3 a 4 veces al año.",
+        "Hay interés por una alternativa sustentable, siempre que sea cómoda, accesible y no cambie drásticamente la rutina.",
+        "La odontóloga orientó mejoras en cerdas, ergonomía y seguridad."
+      ]
+    },
+    decisiones: [
+      { que: "Definir el beachhead market: personas de 20 a 40 años en Chile interesadas en hábitos sustentables simples.", porque: "Un segmento acotado permite concentrar recursos; menores de 20 y mayores de 40 quedan para una expansión futura.", efecto: "TAM y persona construidos sobre un mercado claro." },
+      { que: "Mango reutilizable de acero inoxidable con cabezales de bambú intercambiables, en pack de 4.", porque: "“Solo cambias lo que se gasta”: ataca el dolor de botar el cepillo entero.", efecto: "Primer prototipo físico fotografiado." },
+      { que: "Una marca 65% Bufón y 35% Rebelde, con humor que no culpa al consumidor.", porque: "Queríamos que adoptar un hábito sustentable se sintiera simple y cercano, no como un sermón.", efecto: "Nombre (Frente Revolucionario Ecológico de Sonrisas Chilenas Anti Tufo), tono de voz, paleta y dominio somosfresca.cl." }
+    ],
+    resultados: "Prototipo físico del cepillo y sus cabezales, identidad de marca completa (arquetipos, prisma de Kapferer, identidad verbal y paleta), revisión de registro en INAPI y video pitch. " + PEND("Feedback o resultado de la presentación final."),
+    limitaciones: "Todavía no medimos product-market fit: cuando FRESCA pueda probarse aplicaremos el test de Sean Ellis (meta: 40% o más “muy decepcionado”) y mediremos la recompra de cabezales.",
+    competencias: [
+      { c: "C1", accion: "Detectamos una oportunidad en un residuo cotidiano y la dimensionamos con 150 encuestas.", evidencia: "E1 · Encuesta en Instagram" },
+      { c: "C2", accion: "Diseñamos y fotografiamos un primer prototipo de mango reutilizable y cabezales intercambiables.", evidencia: "E2 y E3 · Prototipo" },
+      { c: "C6", accion: "La propuesta reduce residuos plásticos y se alinea con los ODS 3 y 12.", evidencia: "E4 · Identidad de marca" }
+    ],
+    aprendizajes: "Un cálculo transparente vale más que una cifra que parece precisa pero no se puede rastrear. Separar dato observado, dato secundario, supuesto e inferencia nos ordenó las decisiones.",
+    evidencias: [
+      { tipo: "Encuesta en Instagram", etapa: "Investigación", img: "assets/ev/fr-encuesta.jpg", que: "Pieza para invitar a responder la encuesta de hábitos (3 minutos).", porque: "Respalda los hallazgos H1 y H2." },
+      { tipo: "Prototipo: cepillo", etapa: "Resultados", img: "assets/ev/fr-cepillo.jpg", que: "Mango de acero con cabezal de bambú.", porque: "Materializa la decisión D2." },
+      { tipo: "Prototipo: cabezales", etapa: "Resultados", img: "assets/ev/fr-cabezales.jpg", que: "Cabezales de bambú intercambiables con rosca.", porque: "Materializa la decisión D2." },
+      { tipo: "Tipografía y paleta", etapa: "Decisiones", img: "assets/ev/fr-paleta.jpg", fit: "contain", que: "Groovy y Typist con verde #78a826, amarillo #f9ff4a y fucsia #ee0076.", porque: "Respalda la decisión D3." }
+    ]
+  }),
+
+  proyecto("08", {
+    nombre: "Aldía", marca: "JUMP Chile",
+    contexto: "JUMP Chile 2026 · Desarrollo comunitario y ciudades inteligentes",
+    periodo: "Septiembre–noviembre 2026", semestre: 2,
+    ramo: "Taller de Equipo y Proyecto (TEP)",
+    equipo: "Los seis integrantes",
+    resumenDesafio: "Que los vecinos se enteren a tiempo de lo que pasa en su comuna.",
+    desafio: "En muchas comunas periféricas los vecinos no se enteran a tiempo de trámites, beneficios, alertas y actividades municipales, porque la información está dispersa, desactualizada o no llega. Esto genera pérdida de plazos, traslados innecesarios y desconfianza. David, vecino de Lampa, lo vive en su vida cotidiana.",
+    investigacion: {
+      metodos: "Partimos de 60 problemas y llegamos a dos finalistas (mascotas y estacionamientos). Medimos con TAM, SAM y SOM antes de decidir, revisamos estudios y salimos a ferias y plazas de Lampa a encuestar y conversar con vecinos.",
+      hallazgos: [
+        "73,6% de las comunas son desiertos (47,5%) o semidesiertos (26,1%) de noticias locales. Solo 22% cree que personas como ellos tienen voz.",
+        "En terreno: 87% necesita información municipal más accesible, 73% desconoce los canales digitales existentes y 65% ha tenido que ir presencialmente por información básica.",
+        "La información viaja por intermediarios (“Yo me entero por el WhatsApp de mi señora”, Arturo, vecino de Lampa), así que la confianza en el canal oficial es clave."
+      ]
+    },
+    decisiones: [
+      { que: "Medir las dos finalistas antes de elegir.", porque: "Elegir por intuición entre 60 problemas era arriesgado.", efecto: "Al medir vimos que faltaba validar." },
+      { que: "Girar la narrativa hacia la desconexión entre municipio y ciudadanía.", porque: "Al validar descubrimos que había otro problema, más extendido y con más evidencia.", efecto: "Una problemática conectada con dos ejes de JUMP Chile." },
+      { que: "Aldía: app con notificaciones push segmentadas, botón de emergencia y mapas de calor.", porque: "La web municipal es pasiva; el vecino tiene que buscar. Y no es un problema de plata, sino de información y comunicación.", efecto: "Un canal proactivo y bidireccional que también le da datos al municipio." }
+    ],
+    resultados: "Postulación a JUMP Chile 2026 (entregable 1) y presentación en formato PechaKucha, “Nadie se enteró”, con el recorrido completo: hipótesis, investigación, terreno, insights, decisión y propuesta. " + PEND("Resultado de la postulación a JUMP Chile."),
+    limitaciones: "Aldía está en etapa de diseño y validación: aún no hay prototipo probado con vecinos ni con un municipio.",
+    competencias: [
+      { c: "C1", accion: "Filtramos 60 problemas y encontramos una oportunidad respaldada por datos y por el terreno.", evidencia: "E1 · Ficha de problemática" },
+      { c: "C4", accion: "Cambiamos de problema cuando la validación mostró que había otro más relevante.", evidencia: "E2 · Presentación “Nadie se enteró”" },
+      { c: "C5", accion: "Contamos el proceso completo en un PechaKucha y en la postulación a JUMP.", evidencia: "E3 · Postulación JUMP" }
+    ],
+    aprendizajes: "Cuatro herramientas, cuatro errores evitados: las 5W definen el problema, el POV aclara la perspectiva, el Market Pull valida la demanda y el TAM/SAM/SOM dimensiona el mercado.",
+    evidencias: [
+      { tipo: "Ficha de problemática", etapa: "Investigación", img: ["assets/proyectos/08-aldia/evidencias/E1-ficha-de-problematica/Captura de pantalla 2026-12-01 181827.png", "assets/proyectos/08-aldia/evidencias/E1-ficha-de-problematica/Captura de pantalla 2026-12-01 181834.png"], fit: "contain", que: "5W, tres fuentes de evidencia, conexión con JUMP y primera hipótesis POV (11/09).", porque: "Respalda el hallazgo H1." },
+      { tipo: "Presentación “Nadie se enteró”", etapa: "Decisiones", img: null, que: "Recorrido visual: de 60 problemas al giro de narrativa.", porque: "Respalda las decisiones D1 y D2." },
+      { tipo: "Postulación JUMP", etapa: "Resultados", img: "assets/proyectos/08-aldia/evidencias/E3-postulacion-jump/postulacion-jump.jpg", fit: "contain", que: "Problemática, solución, propuesta de valor y diferenciación de Aldía.", porque: "Respalda la decisión D3." }
+    ]
+  }),
+
+  proyecto("09", {
+    nombre: "Cognito",
+    contexto: null, periodo: null, semestre: null,
+    resumenDesafio: null,
+    evidencias: [
+      { tipo: "Resultados de la encuesta", etapa: "Investigación", img: "assets/proyectos/09-cognito/evidencias/E1-registro-de-investigacion/cognito-resultados-encuesta.jpg", fit: "contain", que: "Cuestionario de impacto aplicado a 15 usuarios tras probar el prototipo: promedio 4,5 de 5.", porque: null },
+      { tipo: "Iteraciones y aprendizajes", etapa: "Proceso", img: "assets/proyectos/09-cognito/evidencias/E2-fotografia-del-proceso/cognito-iteraciones.jpg", fit: "contain", que: "De “Centros Cognito” (descartado) a “Cognito App & Ecosistema” (elegido).", porque: null },
+      { tipo: "MVP", etapa: "Resultados", img: "assets/proyectos/09-cognito/evidencias/E3-prototipo-o-resultado/cognito-mvp.jpg", fit: "contain", que: "Pantallas del MVP: mapa de maestría, ranking, logros y competencias.", porque: null }
+    ]
+  })
+];
+
+const TRAYECTORIA = [
+  { mes: "Semestre 1", sub: "Mar–jul 2026 · semestre 7", foco: "Bases del emprendimiento, creatividad, diseño centrado en el usuario y trabajo colaborativo.", items: [
+    { tipo: "hito", fecha: "21/03", texto: "<b>Money Maker.</b> Primera venta en terreno: 9 clientes y $58.000 en cuatro horas en el Parque Araucano." },
+    { tipo: "desafio", fecha: "Abr–may", texto: "<b>Desafío América Solidaria.</b> Captar 900 socios o $10 millones. Nos frenaron por querer partir por la solución." },
+    { tipo: "cambio", fecha: "May", texto: "<b>Pivotamos a Lápiz Solidario</b> tras soltar tres ideas convencionales que no convencieron." },
+    { tipo: "hito", fecha: null, texto: "<b>UniVuelta y Desafío Copec.</b> Pasamos de un mockup a un MVP con backend, y Pivots se dividió en dos equipos para postular al Desafío Futuro." },
+    { tipo: "hito", fecha: "24/06", texto: "<b>Nace L@S PIVOT.</b> En el Desafío TEP 24 horas trabajamos por primera vez los seis juntos, con roles formales." },
+    { tipo: "hito", fecha: "01/07", texto: "<b>Presentamos “Salimos a Recreo”</b> a América Solidaria." }
+  ]},
+  { mes: "Semestre 2", sub: "Ago–nov 2026 · semestre 8", foco: "Validación, marketing digital e IA, prototipado avanzado y metodologías ágiles.", items: [
+    { tipo: "hito", fecha: "Ago", texto: "<b>Salimos a Recreo</b> sale a empresas en el Mes de la Niñez y Adolescencia." },
+    { tipo: "decision", fecha: "19/08", texto: "<b>FRESCA.</b> Partimos con una regla: prohibido diseñar una solución antes de entender el problema." },
+    { tipo: "hito", fecha: "Ago", texto: "<b>PechaKucha “El nacimiento del equipo”.</b> Nombre, logo y una letra por integrante: nace Pivots." },
+    { tipo: "cambio", fecha: "11/09", texto: "<b>JUMP Chile.</b> De 60 problemas a la desconexión entre municipio y ciudadanía: al validar, descubrimos que había otro problema." },
+    { tipo: "hito", fecha: "28/10", texto: "<b>Pitch de FRESCA</b> en video, con prototipo físico e identidad de marca." }
+  ]},
+  { mes: "Cierre", sub: "Nov–dic 2026 · examen final", foco: null, items: [
+    { tipo: "hito", fecha: "22/11", texto: "<b>Carta Gantt.</b> Entregamos la planificación del portafolio, con etapas, responsables y roles." },
+    { tipo: "decision", fecha: "25/11", texto: "<b>Ronda de selección.</b> Puntuamos los proyectos en una matriz para definir destacados y orden narrativo." },
+    { tipo: "hito", fecha: "26–27/11", texto: "<b>Sesiones de trabajo.</b> Referentes, contenidos y documentación; luego fichas, evidencias y diseño." },
+    { tipo: "hito", fecha: "03/12", texto: "<b>Integración y revisión final.</b> Publicamos el sitio y ensayamos la presentación." },
+    { tipo: "hito", fecha: "04/12", texto: "<b>Presentación final</b>, entrega del enlace y evaluación 360°." }
+  ]}
+];
+
+const EXPERIENCIAS = [
+  ["Hackathon de Harvard", "Apoyamos a equipos de distintos países y disciplinas en una hackathon en la UDP, aportando desde Ingeniería Comercial."],
+  ["Hub Metropolitano", "Primer acercamiento al ecosistema de innovación, emprendimiento, creatividad y nuevas tecnologías."],
+  ["Chile Fintech Forum", "Encuentro de tecnología e innovación financiera. Conocimos empresas, emprendimientos y profesionales del sector."],
+  ["Cumbre de Jóvenes", "Jornada de trabajo con otros estudiantes, compartiendo perspectivas y actividades ligadas a distintos proyectos."],
+  ["Charla de Moisés Venegas", "Una de las instancias de aprendizaje con profesionales y emprendedores."],
+  ["Fuera de lo académico", "Reuniones informales, conversaciones y comidas. Ahí se construyó la confianza que después facilitó el trabajo colectivo."]
+];
+
+// Los tres frentes que el propio equipo reconoce que debe fortalecer.
+const CAMBIOS = [
+  { area: "Comunicación", antes: null, despues: null },
+  { area: "Coordinación y reparto de responsabilidades", antes: null, despues: "Cada proyecto parte con roles, responsables y una Carta Gantt, como en Salimos a Recreo y en este portafolio." },
+  { area: "Mantener una dirección común", antes: null, despues: null }
+];
+
+const APRENDIZAJES = [
+  { titulo: "Lo que suponemos no es lo que el cliente valora", situacion: "En Money Maker creíamos vender fotos; en el parque descubrimos que la gente pagaba por la experiencia, y sacamos las fotos con IA que nadie valoraba.", ahora: "Validamos con usuarios reales en cada proyecto: 150 encuestas en FRESCA, seis pruebas del prototipo en UniVuelta y encuestas en ferias de Lampa para Aldía." },
+  { titulo: "Enamorarse del problema, no de la solución", situacion: "En el Desafío América Solidaria presentamos tres ideas convencionales que no convencieron. Soltarlas rápido nos llevó al Lápiz Solidario.", ahora: "Antes de proponer vamos a terreno: en Brújula Azul fuimos a entrevistar a madres el mismo día en que nos dijeron que no entendíamos el problema." },
+  { titulo: "Organizarnos también es parte del proyecto", situacion: "En el Desafío TEP de 24 horas definimos seis roles, un Trello, una Carta Gantt de 22 tareas y una matriz de riesgos.", ahora: "Hacemos lo mismo en cada entrega, incluido este portafolio: roles, responsables y tareas numeradas." },
+  { titulo: "Validar antes de decidir", situacion: "En JUMP Chile medimos las dos finalistas antes de elegir, y al validar descubrimos que había otro problema más relevante.", ahora: "Tratamos cada problema como una hipótesis hasta verlo en terreno." },
+  { titulo: "Dividirnos también puede sumar", situacion: "En el Desafío Copec nos separamos en dos equipos mixtos. Ganamos autonomía y más de una mirada.", ahora: null },
+  { titulo: "La confianza se construye fuera del aula", situacion: "Las reuniones informales, conversaciones y comidas hicieron que después fuera más fácil trabajar juntos.", ahora: null }
+];
+
+// Carta Gantt entregada el 22/11. Fechas 2026: [mes, día].
+const GANTT = [
+  { n: 1, t: "Reunión de inicio y Carta Gantt: brief, rúbrica, roles y tareas", r: "Valeria · apoyo: todos", ini: [11,22], fin: [11,22], etapa: 1 },
+  { n: 2, t: "Entrega de la Carta Gantt (23:59)", r: "Valeria", hito: [11,22], etapa: 1 },
+  { n: 3, t: "Seguimiento del plan y bitácora de ajustes", r: "Valeria · apoyo: todos", ini: [11,23], fin: [12,4], etapa: 1 },
+  { n: 4, t: "Inventario de proyectos y recolección de evidencias", r: "Jorge · apoyo: todos", ini: [11,23], fin: [11,25], etapa: 2 },
+  { n: 5, t: "Insumos de identidad y trayectoria", r: "Francisca · apoyo: Valeria", ini: [11,23], fin: [11,25], etapa: 2 },
+  { n: 6, t: "Referentes y elección de plataforma", r: "David · apoyo: Cristóbal", ini: [11,23], fin: [11,25], etapa: 2 },
+  { n: 7, t: "Ronda de selección de proyectos (matriz)", r: "Valeria · apoyo: todos", ini: [11,25], fin: [11,25], etapa: 3 },
+  { n: 8, t: "Sesión: referentes, contenidos y documentación", r: "Todos · lidera Francisca", sesion: [11,26], etapa: 3 },
+  { n: 9, t: "Perfil de egreso y competencias en cada ficha", r: "Mauricio · apoyo: autores", ini: [11,24], fin: [11,30], etapa: 4 },
+  { n: 10, t: "Redactar fichas de proyecto", r: "Todos · evidencias: Jorge", ini: [11,26], fin: [11,30], etapa: 4 },
+  { n: 11, t: "Secciones Pivots, Trayectoria y Aprendizajes", r: "Francisca · apoyo: Valeria y Mauricio", ini: [11,27], fin: [12,1], etapa: 4 },
+  { n: 12, t: "Sesión: fichas, evidencias y diseño", r: "Todos · lidera Cristóbal", sesion: [11,27], etapa: 5 },
+  { n: 13, t: "Identidad visual, wireframes, imágenes y diagramas", r: "Cristóbal · apoyo: David", ini: [11,27], fin: [12,1], etapa: 5 },
+  { n: 14, t: "Hacer el sitio y cargar contenidos", r: "David · apoyo: Jorge", ini: [11,29], fin: [12,2], etapa: 5 },
+  { n: 15, t: "Revisión cruzada contra la rúbrica", r: "Mauricio · apoyo: todos", ini: [12,2], fin: [12,3], etapa: 6 },
+  { n: 16, t: "Sesión: integración, publicación y ensayo", r: "Publica David · guion Valeria", sesion: [12,3], etapa: 6 },
+  { n: 17, t: "Presentación final, enlace y evaluación 360°", r: "Todos", hito: [12,4], etapa: 6 }
+];
+const GANTT_ETAPAS = ["", "Planificación", "Recopilación", "Selección", "Contenidos", "Diseño y sitio", "Revisión y cierre"];
+const GANTT_INICIO = [11, 22], GANTT_FIN = [12, 4];
+const HOY = [11, 27];
+
+const ROLES = [
+  { rol: "Coordinación general y planificación", quien: "Valeria Valdivia", tareas: "Carta Gantt, seguimiento y bitácora de ajustes; modera la ronda de selección; guion de la presentación; entregas en Canvas.", lidera: "1, 2, 3, 7 · guion en 16" },
+  { rol: "Desarrollo web y plataforma", quien: "David Riveros", tareas: "Elige la plataforma, monta el sitio, carga contenidos, lo publica y verifica el enlace.", lidera: "6, 14 · publica en 16" },
+  { rol: "Archivo y evidencias", quien: "Jorge Winter", tareas: "Inventario de proyectos, carpeta de evidencias y contexto de cada evidencia: qué muestra y qué respalda.", lidera: "4 · evidencias en 10" },
+  { rol: "Dirección editorial y narrativa", quien: "Francisca Rojas", tareas: "Concepto y mapa del sitio, plantilla de ficha, secciones Pivots, Trayectoria y Aprendizajes, y edición final de textos.", lidera: "5, 11 · lidera 8" },
+  { rol: "Diseño visual e identidad", quien: "Cristóbal Aedo", tareas: "Referentes visuales, paleta y tipografía, wireframes, edición de imágenes y diagramas.", lidera: "13 · lidera 12" },
+  { rol: "Competencias y control de calidad", quien: "Mauricio Concha", tareas: "Perfil de egreso y competencias en cada ficha; síntesis de aprendizajes; revisión contra la rúbrica.", lidera: "9, 15" }
+];
+
+// Bitácora de ajustes de la Carta Gantt (tarea 3).
+const AJUSTES = [
+  { fecha: null, que: null, porque: null },
+  { fecha: null, que: null, porque: null }
+];
+
+/* ---------- Indicaciones para cada campo vacío ---------- */
+const H = {
+  nombre: "Nombre", rol: "Rol en el equipo (ej. coordinación, investigación, diseño)",
+  fortalezas: "2 o 3 fortalezas concretas, con un ejemplo de dónde se notaron",
+  contribucion: "Qué aportó esta persona que sin ella no habría pasado",
+  aprendizaje: "Un aprendizaje individual, con la situación donde lo vivió",
+  fTitulo: "Fortaleza del equipo", fTexto: "Un ejemplo concreto del semestre que la demuestre",
+  pNombre: "Nombre del proyecto", contexto: "Ramo, cliente o contraparte, y en qué momento del semestre",
+  periodo: "Fechas (ej. sep–oct 2026)", ramo: "Asignatura o instancia",
+  resumenDesafio: "El desafío en una línea",
+  desafio: "Describe el problema en 2–3 frases: quién lo tiene, por qué importa y qué evidencia muestra que existe.",
+  metodos: "Qué métodos usamos (entrevistas, encuestas, observación, benchmark…), con cuántas personas y cuándo.",
+  hallazgo: "Un hallazgo concreto, idealmente con dato o cita, y qué implicó para el proyecto.",
+  decQue: "Qué decidimos", decPorque: "Por qué (qué evidencia o hallazgo lo justificó)", decEfecto: "Qué cambió después",
+  resultados: "Qué logramos: entregable, métricas, validación, feedback recibido.",
+  limitaciones: "Qué no alcanzamos, qué supuestos no validamos y por qué.",
+  accion: "Acción específica del proyecto donde aplicamos esta competencia",
+  evidencia: "Qué evidencia lo respalda (enlaza a la galería)",
+  aprendizajes: "Qué aprendimos como equipo en este proyecto y en qué situación lo notamos.",
+  mejoras: "Qué haríamos distinto la próxima vez y por qué.",
+  evQue: "Qué muestra esta evidencia", evPorque: "Por qué importa: qué decisión o resultado respalda",
+  tl: "Hito, desafío, decisión o cambio del mes, con fecha y consecuencia",
+  antes: "Cómo trabajábamos al comienzo", despues: "Cómo trabajamos ahora y qué lo provocó",
+  apTitulo: "El aprendizaje, en una frase", apSituacion: "La situación concreta donde lo vivimos (proyecto, fecha, qué pasó)", apAhora: "Qué hacemos distinto desde entonces",
+  indAprendizaje: "Aprendizaje individual en 1–2 frases, con un ejemplo",
+  quien: "Integrante responsable"
+};
+
+/* =====================================================================
+   RENDER
+   ===================================================================== */
+
+
+// Portada de cada proyecto en la galería: una imagen o una cifra clave del proyecto.
+const PORTADAS = {
+  "01": { img: "assets/proyectos/01-captura-el-momento/portada/captura el momento.jpeg" },
+  "02": { img: "assets/ev/as-prototipo.jpg" },
+  "03": { img: "assets/proyectos/03-univuelta/portada/Diseño sin título (4).png" },
+  "04": { img: "assets/proyectos/04-aurared-y-brujula-azul/portada/Diseño sin título (2).png" },
+  "05": { img: "assets/proyectos/05-salimos-a-recreo/portada/Captura de pantalla 2026-12-01 173236.png" },
+  "06": { img: "assets/identidad-visual.jpg" },
+  "07": { img: "assets/ev/fr-cepillo.jpg" },
+  "08": { img: "assets/proyectos/08-aldia/portada/Captura de pantalla 2026-12-01 181813.png" },
+  "09": { img: "assets/proyectos/09-cognito/portada/Diseño sin título (3).png" }
+};
+
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const v = (val, hint) => val ? val : `<span class="pend">${esc(hint)}</span>`;
+const dos = n => String(n).padStart(2, "0");
+
+function renderCintas() {
+  document.querySelectorAll("[data-cinta]").forEach(el => {
+    const sep = el.dataset.flecha ? `<i>${el.dataset.flecha}</i>` : `<i class="s">S</i>`;
+    const una = el.dataset.cinta.split("|").map(p => p + sep).join("");
+    el.innerHTML = `<span>${una}${una}</span><span>${una}${una}</span>`;
+  });
+}
+
+function renderInicio() {
+  renderCintas();
+  const semestres = new Set(PROYECTOS.map(p => p.semestre).filter(Boolean)).size;
+  $("#cifras").innerHTML = `<span class="lab">En cifras</span>
+    <div class="cifra"><b>${PROYECTOS.length}</b><span>proyectos en el archivo</span></div>
+    <div class="cifra"><b>${EQUIPO.length}</b><span>integrantes, una letra cada uno</span></div>
+    <div class="cifra"><b>${semestres}</b><span>semestres en la mención</span></div>`;
+
+  $("#metodo").innerHTML = METODO.map(([t, d], i) => `<li><span class="k">${dos(i + 1)}</span><div><h4>${t}</h4><p>${d}</p></div></li>`).join("");
+  $("#valores").innerHTML = VALORES.map(x => `<li>${x}</li>`).join("");
+  $("#logo-notas").innerHTML = LOGO_NOTAS.map(([m, t, d]) => `<div class="nota"><span class="nota-m ${m === "S" ? "s-giro" : ""}" aria-hidden="true">${m}</span><h4>${t}</h4><p>${d}</p></div>`).join("");
+
+  $("#equipo").innerHTML = EQUIPO.map(p => {
+    return `<article class="persona" id="persona-${p.letra.toLowerCase()}">
+      <div class="persona-foto">
+        <img class="cara" src="assets/perfil/${p.letra.toLowerCase()}.jpeg" alt="Retrato de ${esc(p.nombre)}" loading="lazy">
+        <span class="letra" aria-hidden="true"><span class="${p.letra === "S" ? "s-giro" : ""}">${p.letra}</span></span>
+        <span class="chip adj">${p.adjetivo}</span>
+      </div>
+      <div class="persona-cuerpo">
+        <div><h4>${esc(p.nombre)}</h4><span class="persona-hab">${esc(p.habilidad)}</span></div>
+        <dl>
+          <div><dt>Fortalezas</dt><dd>${v(p.fortalezas, H.fortalezas)}</dd></div>
+          <div><dt>Aporte al equipo</dt><dd class="aporte">${v(p.aporte, H.contribucion)}</dd></div>
+          <div><dt>Rol en el portafolio</dt><dd>${v(p.rol, H.rol)}</dd></div>
+          <div><dt>Aprendizaje individual</dt><dd>${v(p.aprendizaje, H.aprendizaje)}</dd></div>
+        </dl>
+      </div>
+    </article>`;
+  }).join("");
+
+  $("#leyenda").innerHTML = Object.entries(COMPETENCIAS).map(([k, c]) => `<div class="comp"><span class="cod">${k}</span><h4>${c.nombre}</h4><p>${c.desc}</p></div>`).join("");
+
+  $("#galeria").innerHTML = PROYECTOS.map(p => {
+    const pt = PORTADAS[p.num] || { color: "f-papel", cifra: p.num, texto: "" };
+    const tapa = pt.img ? `<img src="${esc(encodeURI(pt.img))}" alt="" loading="lazy">` : `<div class="tapa ${pt.color}"><b>${pt.cifra}</b><span>${pt.texto}</span></div>`;
+    const nombre = p.nombre ? esc(p.nombre) : "Proyecto " + p.num;
+    return `<a class="proy" href="#${p.id}">
+      <div class="proy-img"${pt.img ? ` style="--bg:url('${esc(encodeURI(pt.img))}')"` : ""}>
+        ${tapa}
+        <div class="etiquetas">${p.semestre ? `<span class="chip">Semestre ${p.semestre}</span>` : ""}${p.marca ? `<span class="chip blanco">${esc(p.marca)}</span>` : ""}${p.competencias.map(c => `<span class="chip vl" title="${esc(COMPETENCIAS[c.c].nombre)}">${c.c}</span>`).join("")}</div>
+        <div class="titulo-chip"><div><strong>${nombre}</strong><em>${p.resumenDesafio ? p.resumenDesafio : "Ficha por completar"}</em></div><span class="flecha" aria-hidden="true">→</span></div>
+      </div>
+      <div class="leyenda-proy mono"><span>${p.num} · ${nombre}</span><span>${p.periodo ? esc(p.periodo) : "Fecha por confirmar"}</span></div>
+    </a>`;
+  }).join("");
+
+  const gal = $("#galeria"), prev = $(".car-btn.prev"), next = $(".car-btn.next");
+  const paso = () => (gal.querySelector(".proy")?.offsetWidth || 300) + 24;
+  const estado = () => { prev.disabled = gal.scrollLeft < 8; next.disabled = gal.scrollLeft + gal.clientWidth > gal.scrollWidth - 8; };
+  prev.addEventListener("click", () => gal.scrollBy({ left: -paso() * 2 }));
+  next.addEventListener("click", () => gal.scrollBy({ left: paso() * 2 }));
+  gal.addEventListener("scroll", estado, { passive: true });
+  window.addEventListener("resize", estado);
+  estado();
+
+  $("#timeline").innerHTML = TRAYECTORIA.map(m => `<div class="tl-mes">
+      <h4>${m.mes}${m.sub ? `<small>${m.sub}</small>` : ""}${m.foco ? `<span class="foco">${m.foco}</span>` : ""}</h4>
+      <div class="tl-items">${m.items.map(it => `<div class="hito"><span class="tipo tipo-${it.tipo}">${{ hito: "Hito", desafio: "Desafío", decision: "Decisión", cambio: "Cambio" }[it.tipo]}</span><div><span class="fecha mono">${it.fecha || "Fecha por confirmar"}</span><p>${v(it.texto, H.tl)}</p></div></div>`).join("")}</div>
+    </div>`).join("");
+
+  $("#experiencias").innerHTML = EXPERIENCIAS.map(([t, d]) => `<div class="exp"><h4>${t}</h4><p>${d}</p></div>`).join("");
+
+  $("#cambios").innerHTML = CAMBIOS.map(c => `<div class="cambio">
+      <div class="lado"><span class="mono">${c.area} · al comienzo</span><p>${v(c.antes, H.antes)}</p></div>
+      <div class="giro-icono" aria-hidden="true">→</div>
+      <div class="lado"><span class="mono">${c.area} · hoy</span><p>${v(c.despues, H.despues)}</p></div>
+    </div>`).join("");
+
+  $("#aprend").innerHTML = APRENDIZAJES.map((a, i) => `<article class="ap">
+      <span class="ap-num">${dos(i + 1)}</span>
+      <h4>${v(a.titulo, H.apTitulo)}</h4>
+      <dl>
+        <div><dt>Dónde lo vimos</dt><dd>${v(a.situacion, H.apSituacion)}</dd></div>
+        <div><dt>Qué hacemos distinto</dt><dd>${v(a.ahora, H.apAhora)}</dd></div>
+      </dl>
+    </article>`).join("");
+
+  $("#individuales").innerHTML = EQUIPO.map(p => `<div class="ind"><span class="mono"><span class="${p.letra === "S" ? "s-giro" : ""}">${p.letra}</span></span><h4>${esc(p.nombre)}</h4><p>${v(p.aprendizaje, H.indAprendizaje)}</p></div>`).join("");
+
+  renderGantt();
+
+  $("#roles").innerHTML = ROLES.map(r => `<div class="rol"><span class="quien">${esc(r.quien)}</span><h4>${r.rol}</h4><p>${r.tareas}</p><span class="lidera">Lidera tareas ${r.lidera}</span></div>`).join("");
+  $("#ajustes").innerHTML = AJUSTES.map(a => `<div class="ajuste"><span class="mono">${a.fecha || "Fecha"}</span><p>${v(a.que, "Qué cambió del plan")}</p><p>${v(a.porque, "Por qué lo cambiamos")}</p></div>`).join("");
+}
+
+function renderGantt() {
+  const dias = [];
+  for (let d = new Date(2026, GANTT_INICIO[0] - 1, GANTT_INICIO[1]); d <= new Date(2026, GANTT_FIN[0] - 1, GANTT_FIN[1]); d.setDate(d.getDate() + 1)) dias.push(new Date(d));
+  const idx = ([m, d]) => dias.findIndex(x => x.getMonth() + 1 === m && x.getDate() === d);
+  const hoy = idx(HOY);
+  const letras = ["D", "L", "M", "M", "J", "V", "S"];
+  const celdas = cab => dias.map((d, i) => {
+    const cls = ["d", d.getDay() % 6 === 0 ? "fds" : "", i === hoy ? "hoy" : ""].join(" ");
+    return cab ? `<div class="${cls}" style="grid-column:${i + 1}">${letras[d.getDay()]}<b>${d.getDate()}</b></div>` : `<div class="${cls}" style="grid-column:${i + 1}"></div>`;
+  }).join("");
+  const g = $("#gantt");
+  g.style.setProperty("--dias", dias.length);
+  let etapa = 0;
+  g.innerHTML = `<div class="g-fila g-cab"><div class="g-tarea mono">Tarea · responsable</div><div class="g-pista">${celdas(true)}</div></div>` +
+    GANTT.map(t => {
+      let marca;
+      if (t.hito) marca = `<span class="g-hito" style="grid-column:${idx(t.hito) + 1}" title="Hito"></span>`;
+      else if (t.sesion) marca = `<span class="g-sesion" style="grid-column:${idx(t.sesion) + 1}" title="Sesión en sala"></span>`;
+      else { const a = idx(t.ini), b = idx(t.fin); marca = `<span class="g-bar ${b < hoy ? "hecho" : ""}" style="grid-column:${a + 1} / ${b + 2}"></span>`; }
+      const sep = t.etapa !== etapa ? (etapa = t.etapa, `<div class="g-etapa mono">${t.etapa}. ${GANTT_ETAPAS[t.etapa]}</div>`) : "";
+      return sep + `<div class="g-fila"><div class="g-tarea"><b>${t.n}. ${t.t}</b><span>${t.r}</span></div><div class="g-pista">${celdas(false)}${marca}</div></div>`;
+    }).join("");
+}
+
+function renderFicha(p) {
+  const i = PROYECTOS.indexOf(p);
+  const prev = PROYECTOS[i - 1], next = PROYECTOS[i + 1];
+  const nombre = p.nombre ? esc(p.nombre) : "Proyecto " + p.num;
+  const secciones = [
+    ["contexto", "Contexto y desafío"], ["investigacion", "Investigación y hallazgos"], ["decisiones", "Proceso y decisiones"],
+    ["resultados", "Resultados y limitaciones"], ["competencias", "Competencias"], ["aprendizajes", "Aprendizajes y mejoras"], ["evidencias", "Evidencias"]
+  ];
+  const n = k => dos(secciones.findIndex(s => s[0] === k) + 1);
+  const cab = k => `<div class="bloque-cab"><span class="n">${n(k)}</span><h2>${secciones.find(s => s[0] === k)[1]}</h2></div>`;
+  const nom = q => q ? (q.nombre ? esc(q.nombre) : "Proyecto " + q.num) : "";
+
+  $("#vista-ficha").innerHTML = `
+  <div class="bento">
+    <div class="t f-violeta c12 ficha-cab">
+      <div class="migas mono"><a href="#archivo">← Archivo</a><span>Ficha ${p.num} de ${dos(PROYECTOS.length)}</span>${p.semestre ? `<span>Semestre ${p.semestre}</span>` : ""}</div>
+      <div class="ficha-titulo"><span class="ficha-num">${p.num}</span><h1>${p.marca ? `<span class="chip lima ficha-marca">${esc(p.marca)}</span><br>` : ""}${p.nombre ? nombre : `Proyecto ${p.num}<br>${v(null, H.pNombre)}`}</h1></div>
+    </div>
+  </div>
+  <div class="bento ficha-meta" style="margin-top: var(--g)">
+    <div class="t f-papel c3"><span class="lab">Contexto</span><p>${v(p.contexto, H.contexto)}</p></div>
+    <div class="t f-papel c3"><span class="lab">Periodo</span><p>${v(p.periodo, H.periodo)}</p></div>
+    <div class="t f-papel c3"><span class="lab">Ramo o instancia</span><p>${v(p.ramo, H.ramo)}</p></div>
+    <div class="t f-lima c3"><span class="lab">Equipo</span><p>${v(p.equipo, "Integrantes que participaron")}</p></div>
+  </div>
+  <div class="ficha-cuerpo">
+    <nav class="ficha-indice" aria-label="Partes de la ficha"><span class="lab">En esta ficha</span>
+      ${secciones.map(([k, t]) => `<a href="#${p.id}" data-ir="b-${k}">${n(k)} · ${t}</a>`).join("")}
+    </nav>
+    <div class="lectura">
+      <section class="bloque" id="b-contexto">${cab("contexto")}<p class="txt">${v(p.desafio, H.desafio)}</p></section>
+      <section class="bloque" id="b-investigacion">${cab("investigacion")}
+        <div class="caja"><span class="mono">Cómo investigamos</span><p>${v(p.investigacion.metodos, H.metodos)}</p></div>
+        <ol class="hallazgos">${p.investigacion.hallazgos.map(h => `<li><p>${v(h, H.hallazgo)}</p></li>`).join("")}</ol>
+      </section>
+      <section class="bloque" id="b-decisiones">${cab("decisiones")}
+        <div>${p.decisiones.map((d, j) => `<div class="dec"><span class="k">D${j + 1}</span>
+          <div><span class="mono">Decidimos</span>${v(d.que, H.decQue)}</div>
+          <div><span class="mono">Porque</span>${v(d.porque, H.decPorque)}</div>
+          <div><span class="mono">Y entonces</span>${v(d.efecto, H.decEfecto)}</div></div>`).join("")}</div>
+      </section>
+      <section class="bloque" id="b-resultados">${cab("resultados")}
+        <div class="dos">
+          <div class="caja"><span class="mono">Resultados</span><p>${v(p.resultados, H.resultados)}</p></div>
+          <div class="caja neg"><span class="mono">Limitaciones</span><p>${v(p.limitaciones, H.limitaciones)}</p></div>
+        </div>
+      </section>
+      <section class="bloque" id="b-competencias">${cab("competencias")}
+        ${p.competencias.length ? `<div class="tabla-scroll"><table class="comp-tabla">
+          <thead><tr><th>Competencia del perfil de egreso</th><th>Dónde la aplicamos</th><th>Evidencia</th></tr></thead>
+          <tbody>${p.competencias.map(c => `<tr><td><span class="cod">${c.c}</span>${COMPETENCIAS[c.c].nombre}</td><td>${v(c.accion, H.accion)}</td><td>${v(c.evidencia, H.evidencia)}</td></tr>`).join("")}</tbody>
+        </table></div>` : `<p>${v(null, "Tres competencias del perfil de egreso, con la acción concreta y la evidencia de cada una")}</p>`}
+      </section>
+      <section class="bloque" id="b-aprendizajes">${cab("aprendizajes")}
+        <div class="dos">
+          <div class="caja"><span class="mono">Lo que aprendimos</span><p>${v(p.aprendizajes, H.aprendizajes)}</p></div>
+          <div class="caja"><span class="mono">Lo que mejoraríamos</span><p>${v(p.mejoras, H.mejoras)}</p></div>
+        </div>
+      </section>
+      <section class="bloque" id="b-evidencias">${cab("evidencias")}
+        <div class="evid">${p.evidencias.map((e, j) => `<figure class="ev">
+          <div class="ev-marco ${e.img ? "con-img" : ""} ${Array.isArray(e.img) ? "multi" : ""} ${e.fit === "contain" ? "contain" : ""}">${e.img ? [].concat(e.img).map(src => `<a href="${esc(encodeURI(src))}" target="_blank" rel="noopener" aria-label="Ver ${esc(e.tipo)} en tamaño completo"><img src="${esc(encodeURI(src))}" alt="${esc(e.tipo)}" loading="lazy"></a>`).join("") : `<div><span class="mono">E${j + 1} · ${e.tipo}</span>${e.link ? `<p><a class="ev-link" href="${esc(encodeURI(e.link))}" target="_blank" rel="noopener">${e.linkTxt || "Ver registro ↗"}</a></p>` : `<p style="font-size:.85rem;margin-top:6px">Documento en el Drive del equipo</p>`}</div>`}</div>
+          ${e.img && e.link ? `<a class="ev-link" href="${esc(encodeURI(e.link))}" target="_blank" rel="noopener">${e.linkTxt || "Ver registro ↗"}</a>` : ""}
+          <figcaption><div class="etq"><span>E${j + 1}</span><span>${e.tipo}</span><span>Etapa: ${e.etapa}</span></div><p>${v(e.que, H.evQue)}</p><p>${v(e.porque, H.evPorque)}</p></figcaption>
+        </figure>`).join("")}</div>
+      </section>
+    </div>
+  </div>
+  <nav class="ficha-nav" aria-label="Otras fichas">
+    ${prev ? `<a href="#${prev.id}"><span class="mono">← Ficha ${prev.num}</span><b>${nom(prev)}</b></a>` : `<a href="#archivo"><span class="mono">← Volver</span><b>Archivo</b></a>`}
+    ${next ? `<a href="#${next.id}"><span class="mono">Ficha ${next.num} →</span><b>${nom(next)}</b></a>` : `<a href="#trayectoria"><span class="mono">Seguir →</span><b>Trayectoria</b></a>`}
+  </nav>`;
+
+  $("#vista-ficha").querySelectorAll("[data-ir]").forEach(a => a.addEventListener("click", e => {
+    e.preventDefault();
+    document.getElementById(a.dataset.ir)?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }));
+}
+
+/* ---------- Navegación por hash ---------- */
+function ruta() {
+  const h = decodeURIComponent(location.hash.slice(1));
+  const p = PROYECTOS.find(x => x.id === h);
+  const inicio = $("#vista-inicio"), ficha = $("#vista-ficha");
+  if (p) {
+    renderFicha(p);
+    inicio.hidden = true; ficha.hidden = false;
+    window.scrollTo({ top: 0, behavior: "instant" });
+    marcarNav("archivo");
+  } else {
+    const venia = !inicio.hidden;
+    ficha.hidden = true; inicio.hidden = false;
+    const el = h && document.getElementById(h);
+    if (el) requestAnimationFrame(() => el.scrollIntoView({ behavior: venia ? "smooth" : "auto" }));
+    else if (!venia) window.scrollTo({ top: 0, behavior: "instant" });
+  }
+  contar();
+}
+function marcarNav(id) { document.querySelectorAll(".pildora a.l").forEach(a => a.setAttribute("aria-current", a.dataset.sec === id ? "true" : "false")); }
+function contar() { const vista = $("#vista-ficha").hidden ? $("#vista-inicio") : $("#vista-ficha"); $("#cuenta").textContent = vista.querySelectorAll(".pend").length; }
+
+const obs = new IntersectionObserver(entries => {
+  if (!$("#vista-ficha").hidden) return;
+  entries.forEach(e => { if (e.isIntersecting) marcarNav(e.target.id); });
+}, { rootMargin: "-45% 0px -50% 0px" });
+
+let limpio = false;
+try { limpio = localStorage.getItem("pivots-limpio") === "1"; } catch (e) {}
+function aplicarNotas() {
+  document.body.classList.toggle("limpio", limpio);
+  $("#btn-notas").textContent = limpio ? "Mostrar notas" : "Ver versión limpia";
+  $("#btn-notas").setAttribute("aria-pressed", String(limpio));
+}
+$("#btn-notas").addEventListener("click", () => { limpio = !limpio; aplicarNotas(); try { localStorage.setItem("pivots-limpio", limpio ? "1" : "0"); } catch (e) {} });
+
+renderInicio();
+["inicio", "pivots", "archivo", "trayectoria", "aprendizajes", "proceso"].forEach(id => obs.observe(document.getElementById(id)));
+aplicarNotas();
+window.addEventListener("hashchange", ruta);
+window.addEventListener("load", () => { const el = location.hash && document.getElementById(location.hash.slice(1)); if (el && !$("#vista-inicio").hidden) el.scrollIntoView(); });
+ruta();
+</script>

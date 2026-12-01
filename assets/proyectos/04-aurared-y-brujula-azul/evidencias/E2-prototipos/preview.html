@@ -1,0 +1,2003 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AuraRed — Red Viva de Movilidad Comunitaria</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo+Black&family=Special+Elite&display=swap" rel="stylesheet">
+<!-- Leaflet (mapa real) -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+  :root{
+    --ink:#0d0d0d; --ink-soft:#1c1a17;
+    --paper:#efe7d2; --paper-dark:#d8ccab; --paper-burn:#c9b88f;
+    --mustard:#e3b505; --pink:#ff2d78; --riso:#2b50ff; --bleed:#d62828; --ok:#1b998b;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  body{margin:0;background:#222;color:var(--ink);font-family:'Special Elite',monospace;
+    display:flex;justify-content:center;gap:30px;flex-wrap:wrap;padding:30px 12px;align-items:flex-start;}
+  .phone{width:370px;height:760px;background:var(--paper);border:6px solid var(--ink);
+    position:relative;overflow:hidden;border-radius:6px 16px 8px 18px;box-shadow:10px 10px 0 #000;}
+  .screen{position:absolute;inset:0;display:none;flex-direction:column;}
+  .screen.active{display:flex;}
+  .paper-bg{position:absolute;inset:0;background-color:var(--paper);
+    background-image:radial-gradient(rgba(13,13,13,.16) 1.3px, transparent 1.4px);background-size:8px 8px;}
+  .headline{font-family:'Anton',sans-serif;text-transform:uppercase;letter-spacing:.5px;line-height:.95;}
+
+  /* ===== MAPA REAL ===== */
+  .map{position:relative;flex:1;overflow:hidden;background:var(--paper);}
+  #leaflet{position:absolute;inset:0;background:var(--paper);}
+  /* TRATAMIENTO FOTOCOPIA/FANZINE sobre los tiles reales.
+     Subimos contraste y saturación (para que verdes/azules de parques y ríos
+     PEGUEN fuerte) y damos tono papel. */
+  .leaflet-tile-pane{
+    /* hue-rotate -> edificios/suelo en tonos FRÍOS (contrario al papel cálido) */
+    filter:contrast(1.3) saturate(1.7) brightness(1.04) hue-rotate(145deg);
+  }
+  /* capa de tono frío + semitono encima del mapa (no bloquea el arrastre) */
+  .map-tone{position:absolute;inset:0;pointer-events:none;z-index:450;
+    background-color:rgba(14,40,58,.16);
+    background-image:radial-gradient(rgba(255,255,255,.14) 1px, transparent 1.3px);
+    background-size:6px 6px;mix-blend-mode:overlay;}
+  .map-frame{position:absolute;inset:0;border:6px solid var(--ink);
+    border-radius:4px 14px 6px 16px;pointer-events:none;z-index:500;}
+  .banner{position:absolute;top:16px;left:16px;display:flex;gap:8px;z-index:600;}
+  .stamp{font-family:'Archivo Black',sans-serif;text-transform:uppercase;font-size:12px;
+    letter-spacing:1px;border:3px solid;border-radius:6px;padding:4px 10px;background:var(--paper);}
+  .zoom{position:absolute;right:14px;bottom:18px;display:flex;flex-direction:column;gap:8px;z-index:600;}
+  .zoom button{width:42px;height:42px;font-family:'Archivo Black',sans-serif;font-size:20px;
+    background:var(--paper);border:3px solid var(--ink);border-radius:4px 11px 4px 11px;
+    box-shadow:3px 3px 0 #000;cursor:pointer;color:var(--ink);}
+  .zoom button:active{box-shadow:1px 1px 0 #000;transform:translate(2px,2px);}
+  .leaflet-control-attribution{font-size:9px!important;background:rgba(239,231,210,.7)!important;}
+
+  /* ===== AVATAR cuadrado 2D ===== */
+  .avatar{width:30px;height:30px;animation:wobble .72s steps(1) infinite;}
+  .av-sq{position:absolute;inset:0;border:2.5px solid var(--ink);border-radius:4px;
+    box-shadow:2px 2px 0 #000;display:flex;align-items:center;justify-content:center;}
+  .av-eye{position:absolute;width:4px;height:4px;background:var(--ink);top:9px;}
+  .av-eye.l{left:7px;} .av-eye.r{right:7px;}
+  .av-mouth{position:absolute;width:10px;height:2.5px;background:var(--ink);bottom:7px;left:50%;margin-left:-5px;}
+  .avatar.self{width:36px;height:36px;}
+  .avatar.self .av-sq{border-width:3px;box-shadow:3px 3px 0 #000;}
+  .av-dot{position:absolute;right:-5px;top:-5px;width:13px;height:13px;border-radius:50%;
+    background:var(--pink);border:2px solid var(--ink);}
+  @keyframes wobble{
+    0%{transform:rotate(3deg) translateY(-1px);}
+    33%{transform:rotate(-3deg) translateY(0);}
+    66%{transform:rotate(1.5deg) translateY(0);}
+    100%{transform:rotate(3deg) translateY(-1px);}
+  }
+  /* peatón mini (multitud) */
+  .avatar.mini{width:18px;height:18px;}
+  .avatar.mini .av-sq{border-width:2px;border-radius:3px;box-shadow:1.5px 1.5px 0 #000;}
+  /* LOD: lejos = cuadrado simple; cerca = mini chibi */
+  .sq-simple{width:14px;height:14px;border:2px solid #1c1a17;border-radius:3px;box-shadow:1px 1px 0 #000;}
+  .avatar.mini2{width:30px;height:32px;animation:wobble .7s steps(1) infinite;}
+  /* ===== BUS con pasajeros adentro ===== */
+  .bus{position:relative;width:70px;height:32px;background:var(--mustard);border:3px solid var(--ink);
+    border-radius:7px 11px 4px 4px;box-shadow:3px 3px 0 #000;display:flex;align-items:center;
+    padding:0 6px;animation:wobble .5s steps(1) infinite;}
+  .bus::before,.bus::after{content:'';position:absolute;bottom:-6px;width:10px;height:10px;border-radius:50%;
+    background:var(--ink);}
+  .bus::before{left:9px;} .bus::after{right:9px;}
+  .bus-route{position:absolute;top:-9px;left:50%;transform:translateX(-50%) rotate(-3deg);
+    font-family:'Archivo Black',sans-serif;font-size:8px;background:var(--ink);color:var(--mustard);
+    padding:1px 4px;border-radius:2px;white-space:nowrap;}
+  .bus-win{display:flex;gap:3px;align-items:center;flex:1;justify-content:center;
+    background:rgba(239,231,210,.85);border:1.5px solid var(--ink);border-radius:2px;padding:2px 4px;height:17px;}
+  .bus-pax{width:6px;height:9px;border:1px solid var(--ink);border-radius:1px;animation:paxbob .4s steps(1) infinite;}
+  @keyframes paxbob{0%{transform:translateY(0);}50%{transform:translateY(-1.5px);}100%{transform:translateY(0);}}
+  /* selector color de bus */
+  .bus-col-row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 16px;}
+  .bus-swatch{width:28px;height:28px;border:3px solid transparent;border-radius:4px;
+    cursor:pointer;box-shadow:2px 2px 0 #000;}
+  .bus-swatch.active{border-color:var(--ink);outline:2px solid var(--mustard);outline-offset:1px;}
+  /* parada (sello P) como marker */
+  .stopmark{width:30px;height:22px;border:3px solid var(--bleed);border-radius:4px;
+    background:rgba(239,231,210,.85);display:flex;align-items:center;justify-content:center;
+    font-family:'Archivo Black',sans-serif;color:var(--bleed);font-size:13px;transform:rotate(-6deg);
+    box-shadow:2px 2px 0 rgba(0,0,0,.4);}
+
+  /* parada con EVENTO (pulsante) */
+  .evmark{position:relative;width:46px;height:46px;display:flex;align-items:center;justify-content:center;cursor:pointer;}
+  .evring{position:absolute;width:30px;height:30px;border-radius:50%;border:3px solid var(--pink);
+    animation:pulse 1.4s ease-out infinite;}
+  .evstar{position:relative;z-index:2;width:30px;height:30px;background:var(--mustard);border:2.5px solid var(--ink);
+    border-radius:5px 12px 4px 12px;display:flex;align-items:center;justify-content:center;color:var(--ink);
+    font-size:16px;box-shadow:2px 2px 0 #000;transform:rotate(-8deg);}
+  .evtag{position:absolute;bottom:-8px;font-family:'Archivo Black',sans-serif;font-size:8px;letter-spacing:.5px;
+    background:var(--pink);color:var(--paper);border:1.5px solid var(--ink);padding:1px 4px;border-radius:3px;
+    transform:rotate(4deg);white-space:nowrap;z-index:3;}
+  @keyframes pulse{0%{transform:scale(.7);opacity:.9;}100%{transform:scale(1.9);opacity:0;}}
+
+  /* ===== MODAL AFICHE MUNICIPAL ===== */
+  .event-modal{position:absolute;inset:0;z-index:900;display:none;align-items:center;justify-content:center;
+    background:rgba(13,13,13,.6);padding:20px;}
+  .event-modal.open{display:flex;animation:popin .18s steps(2);}
+  @keyframes popin{0%{opacity:0;transform:scale(.9);}100%{opacity:1;transform:scale(1);}}
+  .poster{width:100%;max-width:320px;background:var(--paper);border:4px solid var(--ink);
+    border-radius:3px 14px 4px 16px;box-shadow:8px 8px 0 #000;overflow:hidden;position:relative;transform:rotate(-1.6deg);}
+  .poster-ht{position:absolute;inset:0;pointer-events:none;
+    background-image:radial-gradient(rgba(13,13,13,.14) 1px,transparent 1.3px);background-size:6px 6px;}
+  .poster-bar{background:var(--ink);color:var(--mustard);font-family:'Archivo Black',sans-serif;
+    font-size:11px;letter-spacing:1px;text-transform:uppercase;padding:8px 12px;display:flex;
+    align-items:center;gap:8px;border-bottom:3px solid var(--mustard);}
+  .poster-bar .crest{width:16px;height:16px;background:var(--mustard);border-radius:2px;
+    display:flex;align-items:center;justify-content:center;color:var(--ink);font-size:10px;}
+  .poster-body{padding:18px 18px 22px;position:relative;}
+  .poster-kicker{font-family:'Special Elite',monospace;color:var(--riso);font-size:13px;}
+  .poster-title{font-family:'Anton',sans-serif;text-transform:uppercase;color:var(--ink);font-size:38px;
+    line-height:.9;margin:4px 0;text-shadow:2px 2px 0 var(--pink);}
+  .free-stamp{position:absolute;top:10px;right:8px;font-family:'Archivo Black',sans-serif;font-size:15px;
+    color:var(--bleed);border:3px solid var(--bleed);border-radius:6px;padding:5px 8px;transform:rotate(9deg);
+    text-transform:uppercase;background:rgba(239,231,210,.6);}
+  .poster-meta{font-family:'Special Elite',monospace;font-size:14px;line-height:1.7;color:var(--ink-soft);margin-top:6px;}
+  .poster-meta b{color:var(--ink);}
+  .poster-foot{display:flex;gap:10px;align-items:center;margin-top:16px;}
+  .poster-go{flex:1;text-align:center;font-family:'Archivo Black',sans-serif;text-transform:uppercase;
+    letter-spacing:1px;background:var(--mustard);border:3px solid var(--ink);color:var(--ink);
+    padding:12px;border-radius:2px 10px 3px 12px;box-shadow:4px 4px 0 #000;cursor:pointer;transform:rotate(-1.5deg);}
+  .poster-go:active{box-shadow:1px 1px 0 #000;transform:rotate(-1.5deg) translate(3px,3px);}
+  .poster-close{width:40px;height:40px;font-family:'Archivo Black',sans-serif;font-size:18px;background:var(--paper);
+    border:3px solid var(--ink);border-radius:50%;box-shadow:3px 3px 0 #000;cursor:pointer;color:var(--ink);}
+  .poster-close:active{box-shadow:1px 1px 0 #000;transform:translate(2px,2px);}
+  .going-stamp{display:inline-block;font-family:'Archivo Black',sans-serif;font-size:12px;text-transform:uppercase;
+    border:2.5px solid var(--ink);border-radius:4px;padding:3px 8px;transform:rotate(-2deg);margin-top:12px;color:var(--ink);}
+
+  /* tooltip fanzine sobre el marcador */
+  .leaflet-tooltip.fz-tip{background:var(--paper);border:2.5px solid var(--ink);
+    border-radius:3px 9px 3px 9px;box-shadow:3px 3px 0 #000;font-family:'Archivo Black',sans-serif;
+    text-transform:uppercase;font-size:10px;letter-spacing:.5px;color:var(--ink);padding:4px 8px;}
+  .leaflet-tooltip.fz-tip::before{display:none;}
+  /* chip de filtro */
+  .filter-chip{position:absolute;top:16px;right:14px;z-index:600;font-family:'Archivo Black',sans-serif;
+    text-transform:uppercase;font-size:11px;letter-spacing:.5px;padding:7px 12px;border:3px solid var(--ink);
+    border-radius:4px 11px 4px 11px;background:var(--paper);color:var(--ink);box-shadow:3px 3px 0 #000;cursor:pointer;}
+  .filter-chip.on{background:var(--mustard);box-shadow:1px 1px 0 #000;transform:translate(2px,2px);}
+  .filter-chip.move-chip{top:58px;}
+  .filter-chip.move-chip.on{background:#18c2b0;}
+
+  /* ===== PANEL DE COMENTARIOS DE LA MICRO (baja desde arriba) ===== */
+  .micro-panel{position:absolute;left:0;right:0;top:0;z-index:880;max-height:72%;display:flex;flex-direction:column;
+    background:var(--paper);border-bottom:5px solid var(--ink);box-shadow:0 8px 0 rgba(0,0,0,.4);
+    transform:translateY(-106%);transition:transform .28s steps(3);}
+  .micro-panel.open{transform:translateY(0);}
+  .micro-head{background:var(--ink);color:var(--mustard);font-family:'Archivo Black',sans-serif;text-transform:uppercase;
+    padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px;}
+  .micro-sub{font-family:'Special Elite',monospace;text-transform:none;color:var(--paper-burn);font-size:11px;margin-top:2px;}
+  .micro-close{width:34px;height:34px;font-family:'Archivo Black',sans-serif;background:var(--paper);color:var(--ink);
+    border:2.5px solid var(--mustard);border-radius:50%;cursor:pointer;}
+  .micro-feed{padding:12px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;}
+  .cmt{display:flex;gap:8px;align-items:flex-start;background:rgba(0,0,0,.04);border:2px solid var(--ink);
+    border-radius:3px 12px 3px 12px;padding:7px 9px;box-shadow:3px 3px 0 rgba(0,0,0,.22);animation:drop .28s steps(3);}
+  @keyframes drop{0%{opacity:0;transform:translateY(-16px);}100%{opacity:1;transform:translateY(0);}}
+  .cmt-av{width:22px;height:22px;border:2px solid var(--ink);border-radius:4px 8px 4px 8px;flex:0 0 auto;box-shadow:1px 1px 0 #000;}
+  .cmt-name{font-family:'Archivo Black',sans-serif;font-size:10px;text-transform:uppercase;color:var(--bleed);letter-spacing:.5px;}
+  .cmt-txt{font-family:'Special Elite',monospace;font-size:13px;color:var(--ink);line-height:1.3;}
+  .micro-input{display:flex;gap:8px;padding:10px 12px;border-top:3px dashed var(--ink);background:var(--paper-dark);}
+  .micro-input input{flex:1;padding:9px;border:2.5px solid var(--ink);border-radius:3px 10px 3px 10px;
+    background:rgba(255,255,255,.4);font-family:'Special Elite',monospace;font-size:13px;color:var(--ink);}
+  .micro-send{width:42px;font-family:'Archivo Black',sans-serif;font-size:16px;background:var(--mustard);color:var(--ink);
+    border:2.5px solid var(--ink);border-radius:3px 10px 3px 10px;box-shadow:3px 3px 0 #000;cursor:pointer;}
+  .micro-send:active{box-shadow:1px 1px 0 #000;transform:translate(2px,2px);}
+  .micro-input input:disabled{opacity:.55;}
+  .micro-send:disabled{opacity:.4;cursor:not-allowed;box-shadow:none;}
+  .micro-board{font-family:'Archivo Black',sans-serif;text-transform:uppercase;font-size:11px;letter-spacing:.5px;
+    background:var(--mustard);color:var(--ink);border:2.5px solid var(--mustard);border-radius:3px 9px 3px 9px;
+    padding:7px 10px;cursor:pointer;}
+  .micro-board.on{background:var(--bleed);color:var(--paper);border-color:var(--paper);}
+
+  /* aviso flotante */
+  .toast{position:absolute;left:50%;bottom:96px;transform:translateX(-50%) translateY(10px);z-index:960;
+    background:var(--ink);color:var(--paper);font-family:'Archivo Black',sans-serif;text-transform:uppercase;
+    font-size:12px;padding:9px 14px;border:3px solid var(--mustard);border-radius:3px 11px 3px 11px;
+    box-shadow:4px 4px 0 rgba(0,0,0,.4);opacity:0;pointer-events:none;transition:opacity .15s,transform .15s steps(2);}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+
+  /* ===== TAB BAR ===== */
+  .tabbar{display:flex;justify-content:center;gap:16px;background:var(--ink);
+    border-top:3px solid var(--mustard);padding:12px 0 22px;z-index:700;}
+  .tab{font-family:'Archivo Black',sans-serif;text-transform:uppercase;font-size:13px;letter-spacing:1px;
+    padding:12px 22px;border:2.5px solid var(--ink);background:var(--paper);color:var(--ink);
+    border-radius:3px 12px 4px 12px;cursor:pointer;box-shadow:2px 2px 0 #000;}
+  .tab.active{color:var(--paper);box-shadow:4px 4px 0 #000;}
+  .tab.t-map.active{background:var(--pink);transform:rotate(-3deg);}
+  .tab.t-stops.active{background:var(--mustard);transform:rotate(2deg);}
+
+  /* ===== CALIFICAR ===== */
+  .stops-scroll{flex:1;overflow-y:auto;padding:20px;}
+  .kicker{color:var(--bleed);font-size:18px;}
+  .title{color:var(--ink);font-size:34px;transform:rotate(-1.5deg);}
+  .card{background:var(--paper);border:3px solid var(--ink);border-radius:2px 10px 3px 12px;
+    box-shadow:5px 5px 0 #000;padding:18px;margin-top:14px;}
+  .dim-label{font-family:'Archivo Black',sans-serif;text-transform:uppercase;font-size:13px;letter-spacing:1px;margin:0 0 8px;}
+  .stickers{display:flex;gap:10px;margin-bottom:18px;}
+  .sticker{width:40px;height:40px;border:2.5px solid var(--ink);background:var(--paper);
+    border-radius:4px 12px 5px 11px;display:flex;align-items:center;justify-content:center;
+    font-family:'Archivo Black',sans-serif;cursor:pointer;box-shadow:1px 1px 0 #000;color:var(--ink);}
+  .sticker.on{color:var(--paper);box-shadow:3px 3px 0 #000;}
+  .note{width:100%;min-height:64px;border:2px dashed var(--ink);background:rgba(255,255,255,.35);
+    padding:10px;font-family:'Special Elite',monospace;font-size:14px;resize:none;color:var(--ink);}
+  .send{display:inline-block;margin-top:22px;font-family:'Archivo Black',sans-serif;text-transform:uppercase;
+    letter-spacing:1px;background:var(--mustard);border:3px solid var(--ink);color:var(--ink);
+    padding:12px 18px;border-radius:2px 10px 3px 12px;box-shadow:5px 5px 0 #000;cursor:pointer;transform:rotate(-2deg);}
+  .send:active{box-shadow:1px 1px 0 #000;transform:rotate(-2deg) translate(3px,3px);}
+  .stopcard{background:var(--paper);border:3px solid var(--ink);border-radius:2px 10px 3px 12px;
+    box-shadow:5px 5px 0 #000;padding:14px;margin-bottom:16px;}
+  .stopname{font-family:'Anton',sans-serif;text-transform:uppercase;font-size:22px;margin:0;}
+  .stoproutes{font-size:11px;color:var(--ink-soft);margin:2px 0 10px;}
+  .stopfoot{display:flex;justify-content:space-between;align-items:center;}
+  .hint{color:#bbb;font-family:'Special Elite',monospace;max-width:320px;font-size:13px;line-height:1.6;}
+  .hint b{color:#fff;}
+
+  /* ===== PANTALLA DE INICIO (portada) ===== */
+  .start{position:absolute;inset:0;z-index:950;background:var(--ink);overflow:hidden;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px;}
+  .start.hide{display:none;}
+  .start-ht{position:absolute;inset:0;pointer-events:none;
+    background-image:radial-gradient(rgba(239,231,210,.16) 1.2px,transparent 1.4px);background-size:9px 9px;}
+  .start-scrap{position:absolute;background:var(--paper);opacity:.9;}
+  .start-scrap.s1{top:60px;left:-20px;width:120px;height:60px;transform:rotate(-12deg);background:var(--mustard);}
+  .start-scrap.s2{bottom:120px;right:-24px;width:140px;height:54px;transform:rotate(10deg);background:var(--pink);}
+  .start-stamps{display:flex;gap:8px;z-index:2;flex-wrap:wrap;justify-content:center;}
+  .start-title{font-family:'Anton',sans-serif;font-size:60px;line-height:.82;color:var(--paper);
+    text-transform:uppercase;text-align:center;text-shadow:4px 4px 0 var(--pink);transform:rotate(-3deg);z-index:2;}
+  .start-title .b{color:var(--mustard);text-shadow:4px 4px 0 var(--riso);display:block;transform:rotate(2deg);}
+  .start-sub{font-family:'Special Elite',monospace;color:var(--paper);font-size:14px;text-align:center;z-index:2;}
+  .start-btn{margin-top:10px;font-family:'Archivo Black',sans-serif;text-transform:uppercase;letter-spacing:1px;
+    font-size:18px;background:var(--mustard);color:var(--ink);border:4px solid var(--paper);
+    border-radius:3px 14px 4px 16px;padding:16px 30px;box-shadow:6px 6px 0 var(--pink);cursor:pointer;
+    transform:rotate(-2deg);z-index:2;animation:btnpulse 1s steps(2) infinite;}
+  .start-btn:active{box-shadow:2px 2px 0 var(--pink);transform:rotate(-2deg) translate(4px,4px);}
+  @keyframes btnpulse{0%{transform:rotate(-2deg) scale(1);}50%{transform:rotate(-2deg) scale(1.04);}100%{transform:rotate(-2deg) scale(1);}}
+  .start-foot{position:absolute;bottom:16px;font-family:'Special Elite',monospace;color:var(--paper-burn);font-size:11px;z-index:2;}
+
+  /* ===== PALETA FRÍA (contraria al mapa) — cuenta + avatar ===== */
+  .cool{position:absolute;inset:0;z-index:940;background:#0e2a3a;overflow-y:auto;display:none;flex-direction:column;}
+  .cool.show{display:flex;}
+  .cool-ht{position:absolute;inset:0;pointer-events:none;
+    background-image:radial-gradient(rgba(255,255,255,.10) 1.2px,transparent 1.4px);background-size:9px 9px;}
+  .cool-head{font-family:'Anton',sans-serif;text-transform:uppercase;color:#eafcff;font-size:34px;letter-spacing:.5px;
+    text-shadow:3px 3px 0 #ff2d78;transform:rotate(-2deg);margin:22px 22px 4px;z-index:2;line-height:.9;}
+  .cool-sub{font-family:'Special Elite',monospace;color:#bfe9f0;font-size:13px;margin:0 22px 14px;z-index:2;}
+  .field{margin:0 22px 12px;z-index:2;}
+  .field label{display:block;font-family:'Archivo Black',sans-serif;text-transform:uppercase;font-size:11px;
+    letter-spacing:1px;color:#18c2b0;margin-bottom:5px;}
+  .field input{width:100%;padding:11px;border:3px solid #eafcff;border-radius:3px 11px 4px 12px;
+    background:rgba(255,255,255,.08);color:#eafcff;font-family:'Special Elite',monospace;font-size:15px;
+    box-shadow:4px 4px 0 rgba(0,0,0,.4);}
+  .field input::placeholder{color:#6fa7b5;}
+  .cool-btn{margin:14px 22px;font-family:'Archivo Black',sans-serif;text-transform:uppercase;letter-spacing:1px;
+    font-size:17px;background:#18c2b0;color:#04222a;border:4px solid #eafcff;border-radius:3px 14px 4px 16px;
+    padding:15px;box-shadow:6px 6px 0 #ff2d78;cursor:pointer;transform:rotate(-1.5deg);z-index:2;text-align:center;}
+  .cool-btn:active{box-shadow:2px 2px 0 #ff2d78;transform:rotate(-1.5deg) translate(4px,4px);}
+  .cool-link{text-align:center;color:#bfe9f0;font-family:'Special Elite',monospace;font-size:13px;
+    margin:2px 22px 24px;cursor:pointer;text-decoration:underline;z-index:2;}
+  /* creador de avatar */
+  .av-preview{align-self:center;width:200px;height:212px;background:rgba(255,255,255,.07);border:3px solid #eafcff;
+    border-radius:6px 18px 6px 18px;box-shadow:6px 6px 0 rgba(0,0,0,.4);margin:6px 0 14px;z-index:2;
+    display:flex;align-items:center;justify-content:center;}
+  .av-preview svg{width:auto;height:200px;}
+  .ctl{margin:0 22px 12px;z-index:2;}
+  .ctl-label{font-family:'Archivo Black',sans-serif;text-transform:uppercase;font-size:11px;letter-spacing:1px;
+    color:#18c2b0;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;}
+  .swatches{display:flex;gap:8px;flex-wrap:wrap;}
+  .sw{width:30px;height:30px;border:2.5px solid #eafcff;border-radius:4px 10px 4px 10px;cursor:pointer;
+    box-shadow:2px 2px 0 rgba(0,0,0,.45);}
+  .sw.on{outline:3px solid #ff2d78;outline-offset:1px;}
+  .cycle{font-family:'Archivo Black',sans-serif;text-transform:uppercase;font-size:10px;letter-spacing:.5px;
+    background:#2b6bff;color:#eafcff;border:2.5px solid #eafcff;border-radius:3px 9px 3px 9px;padding:6px 10px;
+    cursor:pointer;box-shadow:2px 2px 0 rgba(0,0,0,.45);}
+  .cycle:active{transform:translate(2px,2px);box-shadow:none;}
+  .chibi-pin{width:48px;height:52px;}
+  .chibi-pin svg{width:100%;height:100%;display:block;}
+  /* guardarropa chibi */
+  .wtabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 22px 10px;z-index:2;}
+  .wtab{font-family:'Archivo Black',sans-serif;font-size:10px;text-transform:uppercase;letter-spacing:.5px;
+    background:rgba(255,255,255,.08);color:#bfe9f0;border:2.5px solid #eafcff;border-radius:3px 9px 3px 9px;
+    padding:6px 9px;cursor:pointer;}
+  .wtab.on{background:#18c2b0;color:#04222a;}
+  .witems{display:flex;gap:8px;flex-wrap:wrap;margin:0 22px 12px;z-index:2;}
+  .witem{width:58px;background:rgba(255,255,255,.07);border:2.5px solid #eafcff;border-radius:4px 11px 4px 11px;
+    padding:4px 2px;cursor:pointer;box-shadow:2px 2px 0 rgba(0,0,0,.4);display:flex;flex-direction:column;align-items:center;}
+  .witem.on{outline:3px solid #ff2d78;outline-offset:1px;}
+  .witem svg{width:42px;height:56px;}
+  .witem .wlabel{font-family:'Special Elite',monospace;font-size:9px;color:#bfe9f0;margin-top:2px;text-align:center;line-height:1;}
+  /* grilla de retratos (pelo / accesorios) estilo Sims */
+  .hgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;}
+  .hcell{position:relative;background:rgba(255,255,255,.07);border:2.5px solid #eafcff;border-radius:6px;
+    padding:3px;cursor:pointer;box-shadow:2px 2px 0 rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;}
+  .hcell.on{outline:3px solid #ff2d78;outline-offset:1px;}
+  .hcell svg{width:100%;height:62px;display:block;}
+  .hnum{position:absolute;left:3px;bottom:3px;width:18px;height:18px;border-radius:50%;background:#eafcff;color:#04222a;
+    font-family:'Archivo Black',sans-serif;font-size:10px;display:flex;align-items:center;justify-content:center;border:2px solid #04222a;}
+  .hcap{position:absolute;right:4px;bottom:4px;font-family:'Special Elite',monospace;font-size:8px;color:#bfe9f0;}
+
+  /* ===== RECORRIDOS (estilo RED) ===== */
+  .route-card{display:flex;align-items:center;gap:12px;background:var(--paper);border:3px solid var(--ink);
+    border-radius:3px 12px 4px 12px;box-shadow:4px 4px 0 #000;padding:11px 13px;margin-bottom:12px;cursor:pointer;}
+  .route-card:active{box-shadow:1px 1px 0 #000;transform:translate(3px,3px);}
+  .route-badge{font-family:'Archivo Black',sans-serif;color:#fff;font-size:16px;letter-spacing:.5px;
+    border:3px solid var(--ink);border-radius:3px 9px 3px 9px;padding:7px 10px;min-width:54px;text-align:center;
+    box-shadow:2px 2px 0 #000;}
+  .route-info{flex:1;}
+  .route-name{font-family:'Archivo Black',sans-serif;text-transform:uppercase;font-size:14px;color:var(--ink);}
+  .route-meta{font-family:'Special Elite',monospace;font-size:11px;color:var(--ink-soft);margin-top:2px;}
+  .route-go{font-family:'Archivo Black',sans-serif;font-size:20px;color:var(--ink);}
+  /* paradero en el mapa */
+  .parad{width:13px;height:13px;border-radius:3px;border:2.5px solid var(--ink);box-shadow:1px 1px 0 #000;}
+  /* banner de recorrido activo */
+  .route-banner{position:absolute;top:54px;left:16px;right:16px;z-index:600;display:flex;align-items:center;
+    justify-content:space-between;gap:8px;background:var(--ink);color:var(--paper);
+    font-family:'Archivo Black',sans-serif;text-transform:uppercase;font-size:11px;letter-spacing:.5px;
+    padding:8px 10px;border:3px solid var(--mustard);border-radius:3px 11px 3px 11px;box-shadow:3px 3px 0 rgba(0,0,0,.4);}
+  .route-banner button{font-family:'Archivo Black',sans-serif;font-size:10px;text-transform:uppercase;background:var(--mustard);
+    color:var(--ink);border:2px solid var(--paper);border-radius:3px 8px 3px 8px;padding:5px 8px;cursor:pointer;white-space:nowrap;}
+  /* puntuar micro (ocupación) */
+  .micro-rate{padding:10px 12px;border-bottom:3px dashed var(--ink);background:var(--paper-dark);}
+  .rate-q{font-family:'Archivo Black',sans-serif;text-transform:uppercase;font-size:12px;color:var(--ink);margin-bottom:7px;}
+  .rate-btns{display:flex;gap:7px;}
+  .rate-b{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:20px;cursor:pointer;
+    background:var(--paper);border:2.5px solid var(--ink);border-radius:3px 9px 3px 9px;padding:6px 2px;box-shadow:2px 2px 0 #000;}
+  .rate-b span{font-family:'Archivo Black',sans-serif;font-size:9px;text-transform:uppercase;color:var(--rc);}
+  .rate-b:active{box-shadow:none;transform:translate(2px,2px);}
+  .rate-res{font-family:'Special Elite',monospace;font-size:12px;color:var(--ink);margin-top:8px;}
+
+  /* ===== PLANIFICADOR DE VIAJE ===== */
+  .plan-fab{position:absolute;left:14px;bottom:18px;z-index:600;width:44px;height:44px;
+    font-size:20px;background:var(--riso);color:var(--paper);
+    border:3px solid var(--ink);border-radius:4px 14px 4px 14px;
+    box-shadow:3px 3px 0 #000;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+  .plan-fab:active{box-shadow:1px 1px 0 #000;transform:translate(2px,2px);}
+  .trip-modal{position:absolute;left:0;right:0;bottom:0;z-index:875;max-height:82%;display:flex;flex-direction:column;
+    background:var(--paper);border-top:5px solid var(--ink);box-shadow:0 -8px 0 rgba(0,0,0,.4);
+    transform:translateY(106%);transition:transform .28s steps(3);overflow:hidden;}
+  .trip-modal.open{transform:translateY(0);}
+  .trip-head{background:var(--ink);color:var(--mustard);font-family:'Archivo Black',sans-serif;
+    text-transform:uppercase;padding:12px 14px;display:flex;justify-content:space-between;
+    align-items:center;gap:8px;font-size:13px;letter-spacing:.5px;}
+  .trip-fromlbl{font-family:'Special Elite',monospace;text-transform:none;color:var(--paper-burn);font-size:11px;margin-top:2px;}
+  .trip-close{width:34px;height:34px;font-family:'Archivo Black',sans-serif;background:var(--paper);color:var(--ink);
+    border:2.5px solid var(--mustard);border-radius:50%;cursor:pointer;}
+  .trip-refresh{font-family:'Archivo Black',sans-serif;text-transform:uppercase;font-size:10px;letter-spacing:.5px;
+    background:rgba(255,255,255,.12);color:var(--mustard);border:2px solid var(--mustard);
+    border-radius:3px 8px 3px 8px;padding:5px 9px;cursor:pointer;}
+  .trip-body{flex:1;overflow-y:auto;padding:12px 12px 20px;display:flex;flex-direction:column;gap:12px;}
+  .tcard{background:var(--paper);border:3px solid var(--ink);border-radius:3px 12px 3px 12px;
+    box-shadow:4px 4px 0 #000;padding:11px 13px;position:relative;cursor:pointer;}
+  .tcard:active{box-shadow:1px 1px 0 #000;transform:translate(2px,2px);}
+  .tcard.best{background:var(--mustard);}
+  .tcard.best::after{content:'RECOMENDADO';position:absolute;top:-11px;right:10px;
+    font-family:'Archivo Black',sans-serif;font-size:9px;letter-spacing:1px;
+    background:var(--bleed);color:var(--paper);padding:2px 7px;
+    border:2px solid var(--ink);border-radius:3px 8px 3px 8px;transform:rotate(-2deg);}
+  .tcard-row{display:flex;align-items:center;gap:10px;}
+  .tcard-icon{font-size:26px;flex:0 0 auto;}
+  .tcard-name{font-family:'Archivo Black',sans-serif;text-transform:uppercase;font-size:13px;color:var(--ink);}
+  .tcard-sub{font-family:'Special Elite',monospace;font-size:10px;color:var(--ink-soft);}
+  .tcard-time{font-family:'Anton',sans-serif;font-size:32px;color:var(--ink);line-height:1;margin-left:auto;white-space:nowrap;}
+  .tcard-time span{font-size:13px;font-family:'Special Elite',monospace;}
+  .tcard-detail{font-family:'Special Elite',monospace;font-size:11px;color:var(--ink-soft);
+    margin-top:8px;padding-top:8px;border-top:2px dashed var(--ink);line-height:1.7;}
+  .tcard.best .tcard-detail{color:var(--ink);}
+  .bus-pill{display:inline-flex;align-items:center;gap:4px;background:var(--ok);color:#fff;
+    font-family:'Archivo Black',sans-serif;font-size:9px;text-transform:uppercase;letter-spacing:.5px;
+    padding:2px 8px;border-radius:3px 8px 3px 8px;border:1.5px solid var(--ink);}
+  .bus-coming{display:inline-flex;align-items:center;gap:4px;background:var(--bleed);color:#fff;
+    font-family:'Archivo Black',sans-serif;font-size:9px;text-transform:uppercase;letter-spacing:.5px;
+    padding:2px 8px;border-radius:3px 8px 3px 8px;border:1.5px solid var(--ink);}
+  .plan-entry{background:var(--riso);color:var(--paper);border:3px solid var(--ink);
+    border-radius:3px 12px 3px 12px;box-shadow:4px 4px 0 #000;padding:13px 15px;margin-bottom:14px;
+    cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .plan-entry:active{box-shadow:1px 1px 0 #000;transform:translate(2px,2px);}
+  .plan-entry-txt{font-family:'Archivo Black',sans-serif;text-transform:uppercase;font-size:14px;}
+  .plan-entry-sub{font-family:'Special Elite',monospace;font-size:11px;color:rgba(255,255,255,.75);margin-top:2px;}
+
+  /* ===== 4-TAB BAR ===== */
+  .tabbar{gap:4px;padding:10px 6px 20px;}
+  .tab{padding:8px 4px;font-size:10px;flex:1;text-align:center;letter-spacing:.3px;}
+  .tab.t-cuenta.active{background:var(--riso);transform:rotate(-2deg);}
+  .tab.t-hist.active{background:var(--ok);transform:rotate(2deg);}
+
+  /* ===== PANTALLA CUENTA ===== */
+  .cuenta-head{display:flex;align-items:center;gap:14px;padding:18px 20px 10px;}
+  .cuenta-bust{width:58px;height:72px;border:3px solid var(--ink);border-radius:3px 14px 3px 14px;
+    overflow:hidden;box-shadow:3px 3px 0 #000;flex:0 0 auto;background:var(--paper-dark);}
+  .cuenta-bust svg{width:100%;height:100%;}
+  .cuenta-handle{font-family:'Special Elite',monospace;font-size:13px;color:var(--ink-soft);margin-top:3px;}
+  .cuenta-badge{display:inline-block;font-family:'Archivo Black',sans-serif;text-transform:uppercase;
+    font-size:9px;letter-spacing:.5px;background:var(--mustard);color:var(--ink);
+    border:2px solid var(--ink);border-radius:3px 8px 3px 8px;padding:2px 7px;margin-top:5px;}
+  .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:4px 20px 14px;}
+  .stat-card{background:var(--paper);border:3px solid var(--ink);border-radius:3px 11px 4px 12px;
+    box-shadow:4px 4px 0 #000;padding:12px 6px;text-align:center;}
+  .stat-num{font-family:'Anton',sans-serif;font-size:30px;color:var(--ink);line-height:1;}
+  .stat-label{font-family:'Archivo Black',sans-serif;font-size:9px;text-transform:uppercase;
+    letter-spacing:.5px;color:var(--ink-soft);margin-top:3px;}
+  .av-big-wrap{width:110px;margin:4px auto 12px;display:block;}
+  .av-big-wrap svg{width:100%;height:auto;}
+  .fav-micro{display:flex;align-items:center;gap:10px;background:var(--paper);border:3px solid var(--ink);
+    border-radius:3px 12px 4px 12px;box-shadow:4px 4px 0 #000;padding:11px 13px;margin:0 20px 14px;}
+
+  /* ===== PANTALLA HISTORIAL ===== */
+  .hist-summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 20px 14px;}
+  .hist-sum-card{background:var(--ink);color:var(--paper);border:3px solid var(--mustard);
+    border-radius:3px 11px 4px 12px;padding:12px;text-align:center;}
+  .hist-sum-num{font-family:'Anton',sans-serif;font-size:30px;color:var(--mustard);line-height:1;}
+  .hist-sum-lbl{font-family:'Archivo Black',sans-serif;font-size:9px;text-transform:uppercase;
+    letter-spacing:.5px;color:rgba(255,255,255,.75);margin-top:3px;}
+  .ticket{display:flex;align-items:center;gap:10px;background:var(--paper);border:3px solid var(--ink);
+    border-radius:3px 12px 3px 12px;box-shadow:4px 4px 0 #000;padding:10px 12px;margin-bottom:10px;
+    position:relative;overflow:hidden;}
+  .ticket::after{content:'';position:absolute;right:46px;top:0;bottom:0;border-left:3px dashed var(--ink);}
+  .ticket-num{font-family:'Anton',sans-serif;font-size:24px;color:var(--paper);padding:6px 9px;
+    border-radius:3px 8px 3px 8px;border:2.5px solid var(--ink);min-width:56px;text-align:center;flex:0 0 auto;}
+  .ticket-info{flex:1;min-width:0;}
+  .ticket-name{font-family:'Archivo Black',sans-serif;text-transform:uppercase;font-size:11px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .ticket-time{font-family:'Special Elite',monospace;font-size:11px;color:var(--ink-soft);margin-top:2px;}
+  .ticket-torn{font-family:'Archivo Black',sans-serif;font-size:9px;text-transform:uppercase;
+    letter-spacing:.5px;writing-mode:vertical-rl;color:var(--ink-soft);padding-left:5px;flex:0 0 auto;}
+  .hist-empty{font-family:'Special Elite',monospace;color:var(--ink-soft);font-size:13px;
+    text-align:center;padding:30px 20px;line-height:1.9;}
+
+  /* ===== BOLETÍN ESPECIAL (flash de prensa antigua) ===== */
+  .boletin{position:absolute;left:0;right:0;top:0;z-index:890;background:var(--ink);
+    border-bottom:5px solid var(--mustard);box-shadow:0 8px 0 rgba(0,0,0,.6);
+    transform:translateY(-110%);transition:transform .36s steps(4);overflow:hidden;}
+  .boletin.open{transform:translateY(0);}
+  .boletin-ht{position:absolute;inset:0;pointer-events:none;z-index:1;
+    background-image:radial-gradient(rgba(255,255,255,.1) 1px,transparent 1.3px);background-size:5px 5px;}
+  .boletin-scan{position:absolute;left:0;right:0;height:4px;z-index:3;pointer-events:none;
+    background:linear-gradient(transparent,rgba(255,255,255,.22),transparent);
+    animation:scan-sweep 2.8s linear infinite;}
+  @keyframes scan-sweep{0%{top:-8px;}100%{top:110%;}}
+  .boletin-static{position:absolute;inset:0;z-index:5;pointer-events:none;
+    background:rgba(227,181,5,.22);opacity:0;}
+  .boletin.running .boletin-static{animation:static-flash .48s steps(4) 1 forwards;}
+  @keyframes static-flash{0%{opacity:1;}25%{opacity:0;}50%{opacity:.55;}75%{opacity:0;}100%{opacity:0;}}
+  .boletin-header{background:var(--mustard);color:var(--ink);font-family:'Archivo Black',sans-serif;
+    text-transform:uppercase;font-size:10px;letter-spacing:2px;padding:6px 14px;
+    display:flex;justify-content:space-between;align-items:center;
+    border-bottom:3px solid var(--ink);position:relative;z-index:6;}
+  .boletin-live{display:flex;align-items:center;gap:6px;}
+  .boletin-dot{width:8px;height:8px;border-radius:50%;background:var(--bleed);border:1.5px solid var(--ink);
+    animation:blink-dot .8s steps(1) infinite;}
+  @keyframes blink-dot{0%{opacity:1;}50%{opacity:0;}100%{opacity:1;}}
+  .boletin-tag{font-family:'Archivo Black',sans-serif;font-size:8px;letter-spacing:1px;text-transform:uppercase;
+    background:var(--bleed);color:var(--paper);padding:2px 7px;border:1.5px solid var(--ink);
+    border-radius:2px 7px 2px 7px;transform:rotate(-2deg);}
+  .boletin-body{padding:14px 16px 12px;position:relative;z-index:6;}
+  .boletin-kicker{font-family:'Special Elite',monospace;color:var(--paper-burn);font-size:10px;
+    letter-spacing:.5px;margin-bottom:5px;opacity:0;}
+  .boletin-title{font-family:'Anton',sans-serif;text-transform:uppercase;color:var(--paper);
+    font-size:30px;line-height:.92;text-shadow:3px 3px 0 var(--pink);opacity:0;}
+  .boletin-meta{font-family:'Special Elite',monospace;color:rgba(239,231,210,.8);
+    font-size:11px;line-height:1.55;margin-top:7px;opacity:0;}
+  .boletin-meta b{color:var(--mustard);}
+  .boletin-foot{display:flex;gap:8px;margin-top:11px;opacity:0;}
+  .boletin.running .boletin-kicker{animation:boletin-appear .4s steps(2) .28s both;}
+  .boletin.running .boletin-title{animation:boletin-stamp .5s steps(3) .48s both;}
+  .boletin.running .boletin-meta{animation:boletin-appear .4s steps(2) .72s both;}
+  .boletin.running .boletin-foot{animation:boletin-appear .4s steps(2) .9s both;}
+  @keyframes boletin-appear{0%{opacity:0;}100%{opacity:1;}}
+  @keyframes boletin-stamp{
+    0%{opacity:0;transform:scale(1.08);}33%{opacity:.5;transform:scale(1.03);}
+    66%{opacity:.9;transform:scale(1.01);}100%{opacity:1;transform:scale(1);}}
+  .boletin-go{flex:1;font-family:'Archivo Black',sans-serif;text-transform:uppercase;
+    font-size:12px;letter-spacing:.5px;background:var(--mustard);color:var(--ink);
+    border:3px solid var(--paper);border-radius:2px 10px 2px 10px;padding:10px;
+    text-align:center;box-shadow:3px 3px 0 rgba(0,0,0,.4);cursor:pointer;}
+  .boletin-go:active{box-shadow:none;transform:translate(2px,2px);}
+  .boletin-close{width:40px;font-family:'Archivo Black',sans-serif;font-size:17px;
+    background:transparent;color:rgba(239,231,210,.6);
+    border:2px solid rgba(239,231,210,.3);border-radius:50%;cursor:pointer;}
+  .boletin-close:active{color:var(--paper);border-color:var(--paper);}
+  .boletin-progress{height:3px;background:rgba(255,255,255,.12);position:relative;z-index:6;}
+  .boletin-progress-bar{height:100%;background:var(--mustard);width:100%;}
+  .boletin.running .boletin-progress-bar{animation:drain-bar 7s linear forwards;}
+  @keyframes drain-bar{0%{width:100%;}100%{width:0%;}}
+
+  /* ===== SECUENCIA DE PARADAS EN TARJETA DE RUTA ===== */
+  .route-stops{font-family:'Special Elite',monospace;font-size:10px;color:var(--riso);margin-top:4px;line-height:1.4;letter-spacing:.2px;}
+
+  /* ===== FAB PEGAR AFICHE ===== */
+  .fab-afiche{position:absolute;left:14px;bottom:72px;z-index:600;width:48px;height:48px;
+    font-size:22px;background:var(--pink);color:var(--paper);
+    border:3px solid var(--ink);border-radius:4px 14px 4px 14px;
+    box-shadow:3px 3px 0 #000;cursor:pointer;display:flex;align-items:center;justify-content:center;
+    animation:fab-pulse 2s steps(2) infinite;}
+  @keyframes fab-pulse{0%{transform:rotate(-3deg) scale(1);}50%{transform:rotate(-3deg) scale(1.06);}100%{transform:rotate(-3deg) scale(1);}}
+  .fab-afiche:active{box-shadow:1px 1px 0 #000;transform:rotate(-3deg) translate(2px,2px);}
+
+  /* ===== MODAL CREAR AFICHE ===== */
+  #createPostModal{position:absolute;inset:0;z-index:920;display:none;align-items:flex-end;
+    justify-content:center;background:rgba(13,13,13,.65);}
+  #createPostModal.open{display:flex;animation:popin .18s steps(2);}
+  .create-sheet{background:var(--paper);border-top:5px solid var(--ink);border-radius:16px 16px 0 0;
+    padding:20px 18px 32px;width:100%;max-height:88%;overflow-y:auto;box-shadow:0 -8px 0 rgba(0,0,0,.4);}
+  .cat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0 14px;}
+  .cat-btn{background:var(--paper-dark);border:2.5px solid var(--ink);border-radius:4px 11px 4px 11px;
+    padding:8px 4px;text-align:center;cursor:pointer;font-size:18px;font-family:'Special Elite',monospace;
+    box-shadow:2px 2px 0 #000;line-height:1.5;}
+  .cat-btn span{display:block;font-size:10px;font-family:'Archivo Black',sans-serif;text-transform:uppercase;letter-spacing:.5px;}
+  .cat-btn.on{background:var(--mustard);box-shadow:none;transform:translate(2px,2px);}
+  .create-submit{width:100%;margin-top:12px;font-family:'Archivo Black',sans-serif;text-transform:uppercase;
+    letter-spacing:1px;font-size:15px;background:var(--pink);color:var(--paper);border:3px solid var(--ink);
+    border-radius:2px 10px 3px 12px;padding:14px;box-shadow:5px 5px 0 #000;cursor:pointer;display:block;}
+  .create-submit:active{box-shadow:1px 1px 0 #000;transform:translate(3px,3px);}
+  .create-close{width:36px;height:36px;font-family:'Archivo Black',sans-serif;font-size:16px;
+    background:var(--paper);border:2.5px solid var(--ink);border-radius:50%;box-shadow:2px 2px 0 #000;cursor:pointer;}
+
+  /* ===== AFICHE MASCOTA PERDIDA ===== */
+  .pet-lost{text-align:center;padding:4px 0 8px;}
+  .pet-header{font-family:'Anton',sans-serif;font-size:30px;color:var(--bleed);text-transform:uppercase;
+    text-shadow:2px 2px 0 var(--ink);letter-spacing:2px;animation:blink-dot 1.2s steps(1) infinite;}
+  .pet-photo{font-size:56px;margin:6px 0;}
+  .pet-name{font-family:'Archivo Black',sans-serif;font-size:26px;text-transform:uppercase;color:var(--ink);
+    border:3px solid var(--ink);display:inline-block;padding:4px 14px;transform:rotate(-2deg);margin:4px 0;}
+  .pet-desc{font-family:'Special Elite',monospace;font-size:12px;color:var(--ink-soft);
+    margin:8px 0;line-height:1.5;text-align:left;}
+  .pet-fono{font-family:'Archivo Black',sans-serif;font-size:14px;color:var(--ink);margin:6px 0;}
+  .pet-btn{margin-top:8px;font-family:'Archivo Black',sans-serif;text-transform:uppercase;letter-spacing:1px;
+    font-size:13px;background:var(--mustard);color:var(--ink);border:3px solid var(--ink);
+    border-radius:2px 10px 3px 12px;padding:10px 16px;box-shadow:3px 3px 0 #000;cursor:pointer;width:100%;}
+  .pet-btn:active{box-shadow:1px 1px 0 #000;transform:translate(2px,2px);}
+
+  /* ===== CONTADOR SOCIAL ===== */
+  .social-counter{display:flex;gap:10px;margin:10px 0;}
+  .soc-pill{display:inline-flex;align-items:center;gap:5px;background:var(--paper-dark);
+    border:2px solid var(--ink);border-radius:3px 9px 3px 9px;padding:5px 11px;
+    font-family:'Archivo Black',sans-serif;font-size:12px;cursor:pointer;box-shadow:2px 2px 0 #000;}
+  .soc-pill:active{box-shadow:none;transform:translate(2px,2px);}
+  .soc-pill.save{background:var(--mustard);}
+
+  /* ===== REPRODUCTOR AURASTREAM ===== */
+  .music-player{background:var(--ink);border:3px solid var(--mustard);border-radius:4px 12px 4px 12px;
+    padding:10px 12px;margin:10px 0 8px;box-shadow:4px 4px 0 rgba(0,0,0,.4);}
+  .music-brand{font-family:'Archivo Black',sans-serif;font-size:9px;text-transform:uppercase;
+    letter-spacing:2px;color:var(--mustard);margin-bottom:3px;}
+  .music-track{font-family:'Special Elite',monospace;font-size:12px;color:var(--paper);margin-bottom:8px;line-height:1.3;}
+  .music-controls{display:flex;align-items:center;gap:8px;}
+  .music-play{width:32px;height:32px;background:var(--mustard);color:var(--ink);border:2px solid var(--paper);
+    border-radius:50%;font-size:13px;cursor:pointer;flex:0 0 auto;font-family:'Archivo Black',sans-serif;
+    display:flex;align-items:center;justify-content:center;}
+  .music-play:active{transform:scale(.9);}
+  .music-progress{flex:1;height:8px;background:rgba(255,255,255,.15);border-radius:4px;cursor:pointer;position:relative;}
+  .music-bar{height:100%;background:var(--mustard);border-radius:4px;width:0%;transition:width .5s linear;}
+  .music-time{font-family:'Archivo Black',sans-serif;font-size:10px;color:var(--paper);flex:0 0 auto;min-width:28px;text-align:right;}
+  .music-letra{font-family:'Special Elite',monospace;font-size:12px;color:var(--paper-burn);
+    margin-top:8px;line-height:1.9;padding-top:8px;border-top:1px dashed rgba(255,255,255,.25);}
+  .music-letra-toggle{margin-top:6px;font-family:'Archivo Black',sans-serif;text-transform:uppercase;
+    font-size:9px;letter-spacing:.5px;background:transparent;color:var(--mustard);
+    border:1.5px solid var(--mustard);border-radius:3px 8px 3px 8px;padding:4px 9px;cursor:pointer;
+    display:block;width:100%;}
+  .music-letra-toggle:active{background:rgba(227,181,5,.15);}
+</style>
+</head>
+<body>
+
+<div class="phone">
+  <!-- ===== MAPA ===== -->
+  <div class="screen active" id="screen-map">
+    <div class="map">
+      <div id="leaflet"></div>
+      <div class="map-tone"></div>
+      <div class="banner">
+        <span class="stamp" style="color:var(--bleed);transform:rotate(-4deg)">EN VIVO</span>
+        <span class="stamp" style="color:var(--riso);transform:rotate(3deg)" id="nearCount">100 EN RED</span>
+      </div>
+      <div class="filter-chip" id="filterChip" onclick="toggleFilter()">★ Solo eventos</div>
+      <div class="filter-chip move-chip" id="moveChip" onclick="toggleMove()">✋ Mover yo</div>
+      <div class="route-banner" id="routeBanner" style="display:none">
+        <span id="routeBannerTxt"></span>
+        <button onclick="showAllRoutes()">ver todas</button>
+      </div>
+      <div class="zoom">
+        <button onclick="MAP.zoomIn()">+</button>
+        <button onclick="MAP.zoomOut()">−</button>
+      </div>
+      <div class="fab-afiche" onclick="openCreatePost()" title="Pegar Afiche en la Red">📌</div>
+      <div class="plan-fab" onclick="openPlanner()" title="Planificar viaje">🗺</div>
+      <div class="map-frame"></div>
+    </div>
+    <div class="tabbar">
+      <div class="tab t-map active" onclick="show('map')">Mapa</div>
+      <div class="tab t-stops" onclick="show('stops')">Rutas</div>
+      <div class="tab t-cuenta" onclick="show('cuenta')">Cuenta</div>
+      <div class="tab t-hist" onclick="show('hist')">Historial</div>
+    </div>
+  </div>
+
+  <!-- ===== CALIFICAR ===== -->
+  <div class="screen" id="screen-stops">
+    <div class="paper-bg"></div>
+    <div class="stops-scroll">
+      <div class="headline title" style="transform:rotate(-1.5deg)">Recorridos</div>
+      <div class="stoproutes" style="margin:-2px 0 10px">RED · toca un recorrido para ver sus micros en el mapa</div>
+      <div style="padding:0 4px 2px">
+        <div style="font-family:'Archivo Black',sans-serif;font-size:10px;letter-spacing:.5px;opacity:.55;margin-bottom:6px;text-transform:uppercase">Color del bus</div>
+        <div class="bus-col-row">
+          <div class="bus-swatch active" data-col="#e3b505" style="background:#e3b505" onclick="changeBusColor('#e3b505')" title="Mostaza"></div>
+          <div class="bus-swatch" data-col="#d62828" style="background:#d62828" onclick="changeBusColor('#d62828')" title="Rojo"></div>
+          <div class="bus-swatch" data-col="#2b6bff" style="background:#2b6bff" onclick="changeBusColor('#2b6bff')" title="Azul"></div>
+          <div class="bus-swatch" data-col="#18c2b0" style="background:#18c2b0" onclick="changeBusColor('#18c2b0')" title="Verde azulado"></div>
+          <div class="bus-swatch" data-col="#7b2ff7" style="background:#7b2ff7" onclick="changeBusColor('#7b2ff7')" title="Morado"></div>
+          <div class="bus-swatch" data-col="#ff6b35" style="background:#ff6b35" onclick="changeBusColor('#ff6b35')" title="Naranja"></div>
+          <div class="bus-swatch" data-col="#1c1a17" style="background:#1c1a17" onclick="changeBusColor('#1c1a17')" title="Negro"></div>
+          <div class="bus-swatch" data-col="#efd7d2" style="background:#efd7d2" onclick="changeBusColor('#efd7d2')" title="Rosado pálido"></div>
+        </div>
+      </div>
+      <div class="plan-entry" onclick="openPlanner()">
+        <div>
+          <div class="plan-entry-txt">🗺 Planificar viaje</div>
+          <div class="plan-entry-sub">Lampa → Metro P.Valdivia · micro, bici, scooter y más</div>
+        </div>
+        <span style="font-size:22px">▸</span>
+      </div>
+      <div id="routeList"></div>
+
+      <div style="height:24px"></div>
+      <div class="headline" style="font-size:26px;color:var(--ink)">Eventos gratis</div>
+      <div id="eventList"></div>
+
+    </div>
+    <div class="tabbar">
+      <div class="tab t-map" onclick="show('map')">Mapa</div>
+      <div class="tab t-stops active" onclick="show('stops')">Rutas</div>
+      <div class="tab t-cuenta" onclick="show('cuenta')">Cuenta</div>
+      <div class="tab t-hist" onclick="show('hist')">Historial</div>
+    </div>
+  </div>
+
+  <!-- ===== CUENTA ===== -->
+  <div class="screen" id="screen-cuenta">
+    <div class="paper-bg"></div>
+    <div class="stops-scroll">
+      <div class="headline title" style="margin:18px 20px 4px">Mi perfil</div>
+      <div class="stoproutes" style="margin:-2px 20px 10px">▸ tu identidad en el barrio</div>
+      <div id="cuentaContent">
+        <!-- se rellena con renderCuenta() -->
+      </div>
+    </div>
+    <div class="tabbar">
+      <div class="tab t-map" onclick="show('map')">Mapa</div>
+      <div class="tab t-stops" onclick="show('stops')">Rutas</div>
+      <div class="tab t-cuenta active" onclick="show('cuenta')">Cuenta</div>
+      <div class="tab t-hist" onclick="show('hist')">Historial</div>
+    </div>
+  </div>
+
+  <!-- ===== HISTORIAL ===== -->
+  <div class="screen" id="screen-hist">
+    <div class="paper-bg"></div>
+    <div class="stops-scroll">
+      <div class="headline title" style="margin:18px 20px 4px">Historial</div>
+      <div class="stoproutes" style="margin:-2px 20px 10px">▸ tus viajes en micro · en orden</div>
+      <div id="histSummary"></div>
+      <div style="margin:0 20px" id="histList"></div>
+    </div>
+    <div class="tabbar">
+      <div class="tab t-map" onclick="show('map')">Mapa</div>
+      <div class="tab t-stops" onclick="show('stops')">Rutas</div>
+      <div class="tab t-cuenta" onclick="show('cuenta')">Cuenta</div>
+      <div class="tab t-hist active" onclick="show('hist')">Historial</div>
+    </div>
+  </div>
+
+  <!-- AFICHE MUNICIPAL (dinámico, a nivel del teléfono) -->
+  <div class="event-modal" id="eventModal" onclick="if(event.target===this)closeEvent()">
+    <div class="poster">
+      <div class="poster-ht"></div>
+      <div class="poster-bar"><span class="crest">▣</span> <span id="evOrg">Municipalidad</span></div>
+      <div class="poster-body">
+        <div class="free-stamp">100%<br>GRATIS</div>
+        <div class="poster-kicker" id="evKicker">▸ presenta</div>
+        <div class="poster-title" id="evTitle">Evento</div>
+        <div class="poster-meta" id="evMeta"></div>
+        <div class="going-stamp" id="evGoing">▣ 0 personas van</div>
+        <div class="poster-foot">
+          <div class="poster-go" onclick="goEvent()">Quiero ir</div>
+          <button class="poster-close" onclick="closeEvent()">✕</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== PANEL COMENTARIOS DE LA MICRO ===== -->
+  <div class="micro-panel" id="microPanel">
+    <div class="micro-head">
+      <div style="flex:1"><div id="microTitle">Micro</div><div class="micro-sub" id="microSub"></div></div>
+      <button class="micro-board" id="microBoard" onclick="boardToggle()">Subirme</button>
+      <button class="micro-close" onclick="closeMicro()">✕</button>
+    </div>
+    <div class="micro-rate" id="microRate"></div>
+    <div class="micro-feed" id="microFeed"></div>
+    <div class="micro-input">
+      <input id="microInput" placeholder="comenta a bordo..." onkeydown="if(event.key==='Enter')sendMicro()" />
+      <button class="micro-send" onclick="sendMicro()">▸</button>
+    </div>
+  </div>
+
+  <!-- ===== PLANIFICADOR DE VIAJE ===== -->
+  <div class="trip-modal" id="tripModal">
+    <div class="trip-head">
+      <div>
+        <div>¿Cómo llego?</div>
+        <div class="trip-fromlbl">▸ Lampa → Metro P.Valdivia · en vivo</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="trip-refresh" onclick="renderPlanner()">↻ Act.</button>
+        <button class="trip-close" onclick="closePlanner()">✕</button>
+      </div>
+    </div>
+    <div class="trip-body" id="tripBody"></div>
+  </div>
+
+  <!-- ===== BOLETÍN ESPECIAL ===== -->
+  <div class="boletin" id="bulletin">
+    <div class="boletin-ht"></div>
+    <div class="boletin-scan"></div>
+    <div class="boletin-static"></div>
+    <div class="boletin-header">
+      <div class="boletin-live">
+        <div class="boletin-dot"></div>
+        <span>Boletín Especial</span>
+      </div>
+      <span class="boletin-tag">Flash informativo</span>
+    </div>
+    <div class="boletin-body">
+      <div class="boletin-kicker" id="boletin-kicker">▸ en tu barrio</div>
+      <div class="boletin-title" id="boletin-title"></div>
+      <div class="boletin-meta" id="boletin-meta"></div>
+      <div class="boletin-foot">
+        <div class="boletin-go" onclick="bulletinGo()">Ver evento →</div>
+        <button class="boletin-close" onclick="closeBulletin()">✕</button>
+      </div>
+    </div>
+    <div class="boletin-progress">
+      <div class="boletin-progress-bar" id="bulletinProgressBar"></div>
+    </div>
+    <input type="hidden" id="boletin-evIdx" value="0">
+  </div>
+
+  <!-- ===== CREAR AFICHE ===== -->
+  <div id="createPostModal" onclick="if(event.target===this)closeCreatePost()">
+    <div class="create-sheet">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <div class="headline" style="font-size:22px;color:var(--ink)">📌 Nuevo Afiche</div>
+        <button class="create-close" onclick="closeCreatePost()">✕</button>
+      </div>
+      <div style="font-family:'Special Elite',monospace;font-size:13px;color:var(--ink-soft);margin-bottom:10px">¿Qué quieres publicar en la red vecinal?</div>
+      <div class="cat-grid" id="catGrid">
+        <div class="cat-btn" data-cat="mascota" onclick="selectCat(this)">🐕<span>Mascota</span></div>
+        <div class="cat-btn" data-cat="empleo" onclick="selectCat(this)">💼<span>Empleo</span></div>
+        <div class="cat-btn" data-cat="servicio" onclick="selectCat(this)">🔧<span>Servicio</span></div>
+        <div class="cat-btn" data-cat="evento" onclick="selectCat(this)">🎶<span>Evento</span></div>
+      </div>
+      <input id="createTitle" placeholder="Título del aviso..."
+        style="width:100%;padding:10px;border:2.5px solid var(--ink);border-radius:3px 10px 3px 10px;
+        font-family:'Special Elite',monospace;font-size:14px;background:rgba(255,255,255,.4);
+        margin-bottom:8px;display:block;color:var(--ink)">
+      <textarea id="createDesc" placeholder="Descripción, contacto, horario..."
+        style="width:100%;min-height:60px;padding:10px;border:2px dashed var(--ink);
+        background:rgba(255,255,255,.3);font-family:'Special Elite',monospace;font-size:13px;
+        resize:none;display:block;color:var(--ink)"></textarea>
+      <button class="create-submit" onclick="submitAfiche()">📌 Pegar en la red →</button>
+    </div>
+  </div>
+
+  <!-- aviso flotante -->
+  <div class="toast" id="toast"></div>
+
+  <!-- ===== CREAR CUENTA (paleta fría) ===== -->
+  <div class="cool" id="authScreen">
+    <div class="cool-ht"></div>
+    <div class="cool-head">Crea tu<br>cuenta</div>
+    <div class="cool-sub">▸ rápido, solo para entrar al menú</div>
+    <div class="field"><label>Usuario</label><input id="f-user" placeholder="tu_nombre_punk" /></div>
+    <div class="field"><label>Email</label><input id="f-mail" placeholder="hola@correo.cl" /></div>
+    <div class="field"><label>Contraseña</label><input id="f-pass" type="password" placeholder="••••••••" /></div>
+    <div class="cool-btn" onclick="toAvatar()">Crear cuenta →</div>
+    <div class="cool-link" onclick="toAvatar()">o entrar como invitado</div>
+  </div>
+
+  <!-- ===== CREAR AVATAR CHIBI ===== -->
+  <div class="cool" id="avatarScreen">
+    <div class="cool-ht"></div>
+    <div class="cool-head">Crea tu<br>avatar</div>
+    <div class="cool-sub">▸ chibi 100% personalizable</div>
+    <div class="av-preview" id="avPreview"></div>
+    <div id="avControls"></div>
+    <div class="cool-btn" onclick="toWelcome()">Listo →</div>
+    <div style="height:24px"></div>
+  </div>
+
+  <!-- ===== BIENVENIDA ===== -->
+  <div class="cool" id="welcomeScreen">
+    <div class="cool-ht"></div>
+    <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;z-index:2;padding:24px">
+      <div class="av-preview" id="wlAv" style="margin:0"></div>
+      <div class="cool-head" id="wlHi" style="margin:8px 0 0;text-align:center">¡Hola!</div>
+      <div class="cool-sub" style="margin:0;text-align:center">tu avatar está listo · bienvenid@ al barrio</div>
+    </div>
+    <div class="cool-btn" onclick="enterMap()">Ir al mapa →</div>
+    <div style="height:20px"></div>
+  </div>
+
+  <!-- ===== PORTADA / INICIO ===== -->
+  <div class="start" id="startScreen">
+    <div class="start-ht"></div>
+    <div class="start-scrap s1"></div>
+    <div class="start-scrap s2"></div>
+    <div class="start-stamps">
+      <span class="stamp" style="color:var(--bleed);transform:rotate(-5deg)">COMUNIDAD</span>
+      <span class="stamp" style="color:var(--riso);transform:rotate(4deg)">EN VIVO</span>
+      <span class="stamp" style="color:var(--ok);transform:rotate(-2deg)">GRATIS</span>
+    </div>
+    <div class="start-title">Aura<span class="b">Red</span></div>
+    <div class="start-sub">▸ Red Viva de Movilidad Comunitaria · Lampa ↔ Santiago</div>
+    <div class="start-btn" onclick="startApp()">Entrar a la red →</div>
+    <div class="start-foot">Copec Desafío Futuro 2026 · recortes &amp; comunidad</div>
+  </div>
+</div>
+
+<div class="hint">
+  <b>AURARED — Red Viva de Movilidad Comunitaria</b><br><br>
+  ▸ Mapa centrado en <b>Metro Pedro de Valdivia</b> · Lampa ↔ Santiago.<br>
+  ▸ <b>100+ personas simuladas</b>: 50 en Lampa, 50 en corredor, resto Santiago.<br>
+  ▸ Rutas <b>421, L02, RUR-05, 116, B09</b> con buses animados en calles reales.<br>
+  ▸ <b>📌 Pegar Afiche</b>: publica mascota, empleo, servicio o evento vecinal.<br>
+  ▸ Toca los marcadores de evento para ver <b>afiches interactivos</b>.<br><br>
+  Copec Desafío Futuro 2026 · <b>AuraRed</b> · recortes &amp; comunidad.
+</div>
+
+<script>
+/* ====== CONFIG ====== */
+const CENTER=[-33.4272,-70.6073];  // Metro Pedro de Valdivia (lat,lng)
+const LAMPA=[-33.2863,-70.8756];   // Lampa centro (corregido)
+const ZOOM=11;
+
+/* ====== MAPA REAL (Leaflet + OSM) ====== */
+const MAP=L.map('leaflet',{zoomControl:false,attributionControl:true}).setView(CENTER,ZOOM);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{
+  maxZoom:19, attribution:'© OpenStreetMap'
+}).addTo(MAP);
+
+/* ====== avatares cuadrados como markers ====== */
+function avIcon(color,self){
+  return L.divIcon({className:'',iconSize:self?[36,36]:[30,30],iconAnchor:self?[18,18]:[15,15],
+    html:`<div class="avatar ${self?'self':''}">
+      <div class="av-sq" style="background:${color}">
+        <span class="av-eye l"></span><span class="av-eye r"></span><span class="av-mouth"></span>
+      </div>${self?'<span class="av-dot"></span>':''}</div>`});
+}
+const off=(dlat,dlng)=>[CENTER[0]+dlat,CENTER[1]+dlng];
+
+/* La SIMULACIÓN (200 personas + micros que respetan las calles) se inicia
+   al FINAL del script (startSimulation), cuando el chibi ya está definido. */
+let meMarker;
+
+/* paraderos: se llenan desde los recorridos (más abajo) */
+const stopMarkers=[];
+
+/* ====== EVENTOS: Lampa + Santiago ====== */
+const EVENTS=[
+  /* ── Lampa ── */
+  {type:'mascota', org:'Vecinos Camino Chicauma', comuna:'Lampa', place:'Camino Chicauma s/n', stop:'LC-01',
+   kicker:'Se busca desesperadamente', title:'CHICHO', emoji:'🐕',
+   when:'Desaparecido desde 12 jun', desc:'Perro mestizo, café con manchas blancas. Collar rojo. Visto por última vez en paradero Camino Chicauma.',
+   tag:'SE BUSCA', entry:'Llamar al +56 9 9876 5432', accent:'var(--bleed)', pos:[-33.2797,-70.8873],
+   pet:{name:'CHICHO',desc:'Perro mestizo, café con manchas blancas. Collar rojo.\nVisto cerca del paradero Camino Chicauma.',fono:'+56 9 9876 5432'}},
+
+  {type:'empleo', org:'El Buen Sabor · Lampa', comuna:'Lampa', place:'Av. Buen Sabor 234, Lampa', stop:'LS-03',
+   kicker:'Se busca personal de cocina', title:'TRABAJO<br>LOCAL', emoji:'💼',
+   when:'Postular antes del 30 jun', desc:'Buscamos garzón/a y ayudante de cocina. Jornada completa. Sueldo sobre el mínimo.',
+   tag:'EMPLEO', entry:'Llamar al +56 9 1111 2222', accent:'var(--ok)', pos:[-33.2870,-70.8733],
+   views:142, saves:28},
+
+  {type:'servicio', org:'Don Tito · Gasfitería', comuna:'Lampa', place:'Lampa', stop:'LS-04',
+   kicker:'Servicio vecinal disponible 24/7', title:'GASFITER<br>24/7', emoji:'🔧',
+   when:'Siempre disponible', desc:'Reparaciones urgentes, instalaciones de agua y gas. Precios justos para el barrio.',
+   tag:'SERVICIO', entry:'+56 9 1234 5678', accent:'var(--riso)', pos:[-33.2850,-70.8723],
+   views:87, saves:14},
+
+  {type:'musical', org:'Centro Comunitario Lampa', comuna:'Lampa', place:'Sede Social Lampa', stop:'LS-05',
+   kicker:'Cultura y música en vivo', title:'PEÑA<br>FOLCLÓRICA', emoji:'🎶',
+   when:'Sáb 21 jun · 20:00', desc:'Los Del Valle en vivo. Zamba, cueca, tonada y más. Entrada liberada. Lleva tu familia.',
+   tag:'GRATIS', entry:'Entrada liberada', accent:'var(--mustard)', pos:[-33.2840,-70.8753],
+   artist:'Los Del Valle', track:'Zamba de la Espera',
+   letra:'No te vayas todavía\nque la noche es larga\ny el camino al pueblo\npide otra pausa.\n\nZamba de la espera\nen el paradero,\ncon el alma atenta\nal primer viajero.'},
+
+  /* ── Santiago ── */
+  {org:'Municipalidad de Santiago', comuna:'Santiago Centro', place:'Plaza de Armas', stop:'PA-12',
+   kicker:'Cultura en tu barrio', title:'Cine al<br>aire libre', emoji:'🎬',
+   when:'Sáb 20 jun · 20:00', desc:'Película + foodtrucks + música. Lleva tu silla.',
+   tag:'GRATIS', entry:'Entrada liberada', accent:'var(--pink)', pos:[-33.4378,-70.6506]},
+
+  {org:'Municipalidad de Providencia', comuna:'Providencia', place:'Parque Bustamante', stop:'BU-02',
+   kicker:'Operativo de salud', title:'Vacunación<br>gratis', emoji:'💉',
+   when:'Lun 22 jun · 09:00', desc:'Influenza y control sano. Sin agendar previo.',
+   tag:'GRATIS', entry:'Entrada liberada', accent:'var(--ok)', pos:[-33.4365,-70.6320]},
+
+  {org:'Teatro Caupolicán', comuna:'Santiago Centro', place:'Teatro Caupolicán', stop:'SD-03',
+   kicker:'Rock en vivo', title:'Rock en<br>Caupolicán', emoji:'🎸',
+   when:'Vie 13 jun · 21:00', desc:'Rock en vivo y programación durante toda la semana.',
+   tag:'TICKETS', entry:'PuntoTicket', accent:'var(--bleed)', pos:[-33.4491,-70.6467]},
+
+  {org:'CCE Santiago', comuna:'Providencia', place:'Centro Cultural de España', stop:'LO-09',
+   kicker:'Cultura y conversación', title:'Tertulias<br>de poesía', emoji:'📖',
+   when:'Mar 17 jun · 19:00', desc:'Tertulias de Poesía, Ciencia y Música. Suchai × Leviatán.',
+   tag:'GRATIS', entry:'Entrada liberada · CCE Santiago', accent:'#2b6bff', pos:[-33.4296,-70.6186]},
+
+  /* ── Providencia y Santiago Centro · semana 14-20 jun ── */
+  {org:'Movistar Arena', comuna:'Santiago Centro', place:'Movistar Arena', stop:'MA-01',
+   kicker:'Concierto de temporada', title:'ARJONA<br>en vivo', emoji:'🎤',
+   when:'13-20 jun · variadas horas', desc:'Ricardo Arjona presenta "Lo que el Seco no dijo". Múltiples fechas. Si todavía hay entradas, es el evento más grande de la semana.',
+   tag:'TICKETS', entry:'PuntoTicket', accent:'var(--bleed)', pos:[-33.4578,-70.6607]},
+
+  {org:'Club Providencia', comuna:'Providencia', place:'Club Providencia', stop:'CP-01',
+   kicker:'Tributo internacional', title:'TRIBUTO<br>BEATLES', emoji:'🎸',
+   when:'Vie 19 jun · noche', desc:'Espectacular show tributo lleno de clásicos de The Beatles. Una noche para recordar.',
+   tag:'TICKETS', entry:'Clubprovidencia', accent:'var(--riso)', pos:[-33.4282,-70.6195]},
+
+  {org:'Club Providencia', comuna:'Providencia', place:'Club Providencia', stop:'CP-02',
+   kicker:'Noche de grandes éxitos', title:'VIVA LOS<br>70·80·90', emoji:'🕺',
+   when:'Jue 18 jun · noche', desc:'Isabel Riquelme en vivo en una noche de hits que marcaron generaciones.',
+   tag:'TICKETS', entry:'Clubprovidencia', accent:'var(--ok)', pos:[-33.4280,-70.6200]},
+
+  {org:'Palermo Teatro Bar', comuna:'Providencia', place:'Palermo Teatro Bar', stop:'PT-01',
+   kicker:'Humor en escena', title:'HUMOR<br>EN VIVO', emoji:'🎭',
+   when:'Dom 15 jun · noche', desc:'Evento de humor programado en Palermo Teatro Bar. Artistas nacionales en escena.',
+   tag:'TICKETS', entry:'PuntoTicket', accent:'var(--mustard)', pos:[-33.4318,-70.6157]},
+
+  {org:'Teatro Coliseo', comuna:'Santiago Centro', place:'Teatro Coliseo', stop:'TC-01',
+   kicker:'Hip-hop en escena', title:'RAP EN<br>COLISEO', emoji:'🎙️',
+   when:'Vie 13 jun · 21:00', desc:'Función de Rap el 13 de junio en Teatro Coliseo. Continúa con más shows durante la semana.',
+   tag:'TICKETS', entry:'PuntoTicket', accent:'#1c1a17', pos:[-33.4361,-70.6480]},
+
+  {org:'Club Providencia', comuna:'Providencia', place:'Club Providencia', stop:'CP-03',
+   kicker:'Fiesta de cierre de semana', title:'BINGO<br>DISCO', emoji:'🪩',
+   when:'Vie 12 jun · noche', desc:'Bingo Disco con animación de Pepa Valenzuela. El cierre perfecto del fin de semana.',
+   tag:'GRATIS', entry:'Entrada liberada', accent:'var(--pink)', pos:[-33.4285,-70.6190]},
+
+  {org:'Club Providencia', comuna:'Providencia', place:'Club Providencia', stop:'CP-04',
+   kicker:'Noche de nostalgia', title:'TRIBUTO<br>EL PUMA', emoji:'🌹',
+   when:'Sáb 13 jun · noche', desc:'Tributo a José Luis Rodríguez & Emmanuel. Noche de grandes clásicos de siempre.',
+   tag:'TICKETS', entry:'Clubprovidencia', accent:'var(--mustard)', pos:[-33.4288,-70.6197]},
+
+  {org:'Cementerio Católico', comuna:'Santiago Centro', place:'Cementerio Católico', stop:'CG-01',
+   kicker:'Patrimonio en la noche', title:'TOUR<br>NOCTURNO', emoji:'🌙',
+   when:'15, 19 y 20 jun · 19:45', desc:'Tours nocturnos por el Cementerio Católico. Un panorama diferente e histórico para el invierno.',
+   tag:'TICKETS', entry:'PortalDisc', accent:'#555', pos:[-33.4218,-70.6658]},
+
+  {org:'Mall Plaza', comuna:'Providencia', place:'Mall Plaza', stop:'MP-01',
+   kicker:'Feria de diseño', title:'BOCAS<br>MORADAS', emoji:'🛍️',
+   when:'13-14 jun · todo el día', desc:'Feria Bocas Moradas – Venta de Bodega en Mall Plaza. Moda, diseño y mucho más.',
+   tag:'GRATIS', entry:'Entrada liberada', accent:'var(--pink)', pos:[-33.4360,-70.6280]},
+
+  {org:'Bares de Providencia', comuna:'Providencia', place:'Bares y pantallas', stop:'WC-01',
+   kicker:'Torneo activo esta semana', title:'MUNDIAL<br>2026', emoji:'⚽',
+   when:'14-20 jun · en pantallas', desc:'Mundial de Fútbol 2026 activo. Sin partidos en Chile, pero los bares de Providencia tienen las pantallas encendidas.',
+   tag:'GRATIS', entry:'En tu bar favorito', accent:'var(--ok)', pos:[-33.4290,-70.6220]},
+];
+const GOING=[0, 23, 11, 87, 128, 45, 312, 148,
+             1250, 345, 212, 67, 98, 156, 203, 89, 45, 78];
+EVENTS.forEach((e,i)=>e.going=GOING[i]||0);
+let currentEv=-1, onlyEvents=false;
+function eventIcon(ev){return L.divIcon({className:'',iconSize:[46,46],iconAnchor:[23,23],
+  html:`<div class="evmark">
+      <span class="evring" style="border-color:${ev.accent}"></span>
+      <span class="evstar" style="background:${ev.accent}">${ev.emoji}</span>
+      <span class="evtag">${ev.tag||'GRATIS'}</span></div>`});}
+EVENTS.forEach((ev,i)=>{
+  const m=L.marker(ev.pos,{icon:eventIcon(ev),zIndexOffset:1000}).addTo(MAP);
+  m.bindTooltip(ev.emoji+' '+ev.title.replace('<br>',' ')+' · '+ev.comuna,
+    {className:'fz-tip',direction:'top',offset:[0,-22],opacity:1});
+  m.on('click',()=>openEvent(i));
+});
+
+/* tarjetas de eventos en la pestaña Rutas */
+function renderEventList(){
+  const evList=document.getElementById('eventList'); if(!evList) return;
+  evList.innerHTML='';
+  EVENTS.forEach((e,i)=>{
+    const c=document.createElement('div');
+    c.className='stopcard'; c.style.cursor='pointer';
+    c.style.transform='rotate('+((i%2?1:-1)*1.3)+'deg)';
+    c.onclick=()=>openEvent(i);
+    c.innerHTML=`<div class="stopfoot" style="margin-bottom:6px">
+        <span class="stamp" style="color:${e.accent};transform:rotate(-3deg)">${e.tag||'GRATIS'}</span>
+        <span style="font-size:22px">${e.emoji}</span></div>
+      <p class="stopname">${e.title.replace('<br>',' ')}</p>
+      <p class="stoproutes" id="cardgo-${i}">${e.comuna} · ${e.place} — ${e.when} · ▣ ${e.going} van</p>`;
+    evList.appendChild(c);
+  });
+}
+renderEventList();
+
+/* ====== HELPERS DE POSTER POR TIPO ====== */
+function getMascotaHTML(e){
+  return `<div class="poster-bar" style="background:var(--bleed);border-bottom:3px solid var(--ink)">
+      <span class="crest" style="background:var(--ink);color:var(--bleed)">🔍</span>
+      <span style="color:var(--paper)">${e.org}</span></div>
+    <div class="poster-body">
+      <div class="pet-lost">
+        <div class="pet-header">¡SE BUSCA!</div>
+        <div class="pet-photo">🐕</div>
+        <div class="pet-name">${e.pet.name}</div>
+        <div class="pet-desc">${e.pet.desc.replace(/\n/g,'<br>')}</div>
+        <div class="pet-fono">📞 ${e.pet.fono}</div>
+        <button class="pet-btn" onclick="toast('¡Gracias! Aviso enviado a la red 📢')">Tengo información</button>
+      </div>
+      <div class="poster-foot" style="margin-top:10px">
+        <div class="poster-go" style="background:var(--bleed)" onclick="toast('Búsqueda compartida en AuraRed 📢')">Compartir 📢</div>
+        <button class="poster-close" onclick="closeEvent()">✕</button>
+      </div>
+    </div>`;
+}
+function getJobHTML(e,i){
+  const tag=e.type==='empleo'?'[EMPLEO LOCAL]':'[SERVICIO VECINAL]';
+  return `<div class="poster-bar"><span class="crest">▣</span> <span>${e.org}</span></div>
+    <div class="poster-body">
+      <div class="poster-kicker" style="color:${e.accent}">▸ ${tag}</div>
+      <div class="poster-title" style="text-shadow:2px 2px 0 ${e.accent};font-size:30px">${e.title}</div>
+      <div class="poster-meta">
+        <b>${e.place}</b> · ${e.comuna}<br>
+        <b>${e.when}</b><br>${e.desc}<br><b>${e.entry}</b>
+      </div>
+      <div class="social-counter">
+        <span class="soc-pill" onclick="socView(${i})">👁 <span id="sv-${i}">${e.views||0}</span></span>
+        <span class="soc-pill save" onclick="socSave(${i})">🔖 <span id="ss-${i}">${e.saves||0}</span></span>
+      </div>
+      <div class="poster-foot">
+        <div class="poster-go" style="background:${e.accent}" onclick="toast('¡Contacto copiado al portapapeles!')">Ver contacto →</div>
+        <button class="poster-close" onclick="closeEvent()">✕</button>
+      </div>
+    </div>`;
+}
+function getMusicalHTML(e,i){
+  const letra=(e.letra||'').replace(/\n/g,'<br>');
+  return `<div class="poster-bar" style="background:${e.accent};color:var(--ink);border-bottom:3px solid var(--ink)">
+      <span class="crest" style="background:var(--ink);color:${e.accent}">♪</span>
+      <span>${e.org}</span></div>
+    <div class="poster-body">
+      <div class="free-stamp">100%<br>GRATIS</div>
+      <div class="poster-kicker" style="color:var(--riso)">▸ ${e.kicker}</div>
+      <div class="poster-title" style="text-shadow:2px 2px 0 ${e.accent};font-size:30px">${e.title}</div>
+      <div class="poster-meta"><b>${e.place}</b> · ${e.comuna}<br><b>${e.when}</b> hrs<br>${e.desc}</div>
+      <div class="music-player" id="musicPlayer">
+        <div class="music-brand">◉ AuraRed Stream</div>
+        <div class="music-track">${e.emoji} ${e.track} · ${e.artist}</div>
+        <div class="music-controls">
+          <button class="music-play" id="musicPlayBtn" onclick="togglePlay()">▶</button>
+          <div class="music-progress" onclick="seekMusic(event)">
+            <div class="music-bar" id="musicBar"></div>
+          </div>
+          <span class="music-time" id="musicTime">0:00</span>
+        </div>
+        <button class="music-letra-toggle" onclick="toggleLetra()">📄 Ver letra</button>
+        <div class="music-letra" id="musicLetra" style="display:none">${letra}</div>
+      </div>
+      <div class="going-stamp" id="evGoing">▣ ${e.going} personas van</div>
+      <div class="poster-foot">
+        <div class="poster-go" onclick="goEvent()">${e.youGo?'¡Vas! ✓':'Quiero ir'}</div>
+        <button class="poster-close" onclick="closeEvent()">✕</button>
+      </div>
+    </div>`;
+}
+function getDefaultHTML(e,i){
+  const stamp=e.tag==='GRATIS'?'100%<br>GRATIS':'VER<br>INFO';
+  return `<div class="poster-bar"><span class="crest">▣</span> <span id="evOrg">${e.org}</span></div>
+    <div class="poster-body">
+      <div class="free-stamp">${stamp}</div>
+      <div class="poster-kicker" style="color:${e.accent}">▸ ${e.kicker}</div>
+      <div class="poster-title" style="text-shadow:2px 2px 0 ${e.accent}">${e.title}</div>
+      <div class="poster-meta">
+        <b>${e.place}</b> · ${e.comuna}<br>
+        <b>${e.when}</b> hrs<br>${e.desc}<br><b>${e.entry||'Entrada liberada'}</b>
+      </div>
+      <div class="going-stamp" id="evGoing">▣ ${e.going} personas van</div>
+      <div class="poster-foot">
+        <div class="poster-go" style="background:${e.youGo?'var(--ok)':'var(--mustard)'}" onclick="goEvent()">${e.youGo?'¡Vas! ✓':'Quiero ir'}</div>
+        <button class="poster-close" onclick="closeEvent()">✕</button>
+      </div>
+    </div>`;
+}
+
+/* ====== EVENTO (abre modal con poster correcto según tipo) ====== */
+function openEvent(i){
+  currentEv=i;
+  const e=EVENTS[i];
+  stopMusicPlayer(); musicPos=0;
+  const poster=document.querySelector('#eventModal .poster');
+  let html='<div class="poster-ht"></div>';
+  if(e.type==='mascota') html+=getMascotaHTML(e);
+  else if(e.type==='empleo'||e.type==='servicio') html+=getJobHTML(e,i);
+  else if(e.type==='musical') html+=getMusicalHTML(e,i);
+  else html+=getDefaultHTML(e,i);
+  poster.innerHTML=html;
+  document.getElementById('eventModal').classList.add('open');
+}
+function goEvent(){
+  if(currentEv<0) return;
+  const e=EVENTS[currentEv];
+  if(!e||e.youGo) return;
+  e.youGo=true; e.going++;
+  const evg=document.getElementById('evGoing');
+  if(evg) evg.innerHTML='▣ '+e.going+' personas van';
+  const btn=document.querySelector('.poster-go');
+  if(btn){ btn.textContent='¡Vas! ✓'; btn.style.background='var(--ok)'; }
+  updateCardCount(currentEv);
+}
+function updateCardCount(i){
+  const e=EVENTS[i], el=document.getElementById('cardgo-'+i);
+  if(el) el.innerHTML=`${e.comuna} · ${e.place} — ${e.when} · ▣ ${e.going} van`;
+}
+function closeEvent(){
+  document.getElementById('eventModal').classList.remove('open');
+  stopMusicPlayer(); musicPos=0;
+}
+
+/* ====== CONTADORES SOCIALES ====== */
+function socView(i){
+  EVENTS[i].views=(EVENTS[i].views||0)+1;
+  const el=document.getElementById('sv-'+i); if(el) el.textContent=EVENTS[i].views;
+}
+function socSave(i){
+  EVENTS[i].saves=(EVENTS[i].saves||0)+1;
+  const el=document.getElementById('ss-'+i); if(el) el.textContent=EVENTS[i].saves;
+  toast('Aviso guardado en tu perfil 🔖');
+}
+
+/* ====== REPRODUCTOR AURASTREAM ====== */
+let musicTick=null, musicPos=0, musicTotal=193;
+function togglePlay(){
+  const btn=document.getElementById('musicPlayBtn');
+  if(musicTick){ stopMusicPlayer(); if(btn) btn.textContent='▶'; }
+  else{ startMusicPlayer(); if(btn) btn.textContent='⏸'; }
+}
+function startMusicPlayer(){
+  if(musicTick) return;
+  musicTick=setInterval(()=>{
+    musicPos=Math.min(musicPos+1,musicTotal);
+    const bar=document.getElementById('musicBar');
+    const time=document.getElementById('musicTime');
+    if(bar) bar.style.width=((musicPos/musicTotal)*100).toFixed(1)+'%';
+    if(time) time.textContent=fmtSec(musicPos);
+    if(musicPos>=musicTotal){ stopMusicPlayer(); const b=document.getElementById('musicPlayBtn'); if(b) b.textContent='▶'; }
+  },1000);
+}
+function stopMusicPlayer(){ clearInterval(musicTick); musicTick=null; }
+function fmtSec(s){ return Math.floor(s/60)+':'+(s%60<10?'0':'')+s%60; }
+function seekMusic(e){
+  const rect=e.currentTarget.getBoundingClientRect();
+  musicPos=Math.round(((e.clientX-rect.left)/rect.width)*musicTotal);
+  const bar=document.getElementById('musicBar');
+  const time=document.getElementById('musicTime');
+  if(bar) bar.style.width=((musicPos/musicTotal)*100).toFixed(1)+'%';
+  if(time) time.textContent=fmtSec(musicPos);
+}
+function toggleLetra(){
+  const l=document.getElementById('musicLetra'); if(!l) return;
+  const show=l.style.display==='none';
+  l.style.display=show?'block':'none';
+  const btn=document.querySelector('.music-letra-toggle');
+  if(btn) btn.textContent=show?'✕ Cerrar letra':'📄 Ver letra';
+}
+
+/* ====== CREAR AFICHE ====== */
+let selectedCat='';
+function selectCat(el){
+  document.querySelectorAll('.cat-btn').forEach(b=>b.classList.remove('on'));
+  el.classList.add('on'); selectedCat=el.dataset.cat;
+}
+function openCreatePost(){ document.getElementById('createPostModal').classList.add('open'); }
+function closeCreatePost(){ document.getElementById('createPostModal').classList.remove('open'); }
+function submitAfiche(){
+  const title=(document.getElementById('createTitle').value||'').trim();
+  const desc=(document.getElementById('createDesc').value||'').trim();
+  if(!title){ toast('Agrega un título al aviso'); return; }
+  const emoji=selectedCat==='mascota'?'🐕':selectedCat==='empleo'?'💼':selectedCat==='servicio'?'🔧':'📌';
+  const newEv={
+    type:selectedCat||'evento', org:'Vecino de AuraRed', comuna:'Lampa',
+    place:'Tu barrio', kicker:'Aviso vecinal', title:title, emoji,
+    when:'Publicado ahora', desc:desc||'Sin descripción.',
+    tag:'VECINAL', entry:'Contactar al autor',
+    accent:'var(--riso)', pos:[LAMPA[0]+(Math.random()-.5)*.012, LAMPA[1]+(Math.random()-.5)*.015],
+    going:0, views:0, saves:0
+  };
+  EVENTS.push(newEv);
+  const idx=EVENTS.length-1;
+  const mk=L.marker(newEv.pos,{icon:eventIcon(newEv),zIndexOffset:1000}).addTo(MAP);
+  mk.bindTooltip(emoji+' '+title+' · '+newEv.comuna,{className:'fz-tip',direction:'top',offset:[0,-22],opacity:1});
+  mk.on('click',()=>openEvent(idx));
+  renderEventList();
+  closeCreatePost();
+  document.getElementById('createTitle').value='';
+  document.getElementById('createDesc').value='';
+  selectedCat='';
+  document.querySelectorAll('.cat-btn').forEach(b=>b.classList.remove('on'));
+  toast('📌 ¡Afiche pegado en AuraRed!');
+}
+
+/* ====== FILTRO: solo eventos ====== */
+function toggleFilter(){
+  onlyEvents=!onlyEvents;
+  document.getElementById('filterChip').classList.toggle('on',onlyEvents);
+  stopMarkers.forEach(m=>{ onlyEvents?MAP.removeLayer(m):m.addTo(MAP); });
+}
+
+/* ====== FLUJO: portada -> cuenta -> avatar -> bienvenida -> mapa ====== */
+function showCool(id){
+  document.getElementById('startScreen').classList.add('hide');
+  ['authScreen','avatarScreen','welcomeScreen'].forEach(s=>document.getElementById(s).classList.remove('show'));
+  if(id) document.getElementById(id).classList.add('show');
+}
+function startApp(){ showCool('authScreen'); }
+function toAvatar(){ showCool('avatarScreen'); renderAvatar(); }
+function toWelcome(){
+  const u=(document.getElementById('f-user').value||'').trim()||'invitad@';
+  document.getElementById('wlHi').textContent='¡Hola, '+u+'!';
+  document.getElementById('wlAv').innerHTML=chibi(AV2);
+  showCool('welcomeScreen');
+}
+function enterMap(){
+  showCool(null);                  // oculta todo -> revela el mapa
+  meMarker.setIcon(bustIcon(AV2)); // tu avatar pasa a ser tu marcador
+  show('map');
+  setTimeout(()=>MAP.invalidateSize(),60);
+}
+
+/* ====== AVATAR CHIBI (SVG paramétrico, paleta fría) ====== */
+const SKIN=['#f3d2b3','#e8b894','#c98a5a','#8d5a3c'];
+const HAIR=['#9aa3ad','#1c1a17','#2b6bff','#18c2b0','#7b2ff7','#19b6e8','#ff2d78'];
+const SHIRT=['#2b6bff','#18c2b0','#7b2ff7','#19b6e8','#0f7d8a','#222a44'];
+const AV={skin:SKIN[0],hair:HAIR[0],hairStyle:0,brows:0,eyes:0,freckles:0,shirt:SHIRT[0],hat:0,acc:0};
+const KO='#1c1a17';
+function hairPath(st,c){
+  const ah=`<path d="M52,14 q5,-11 10,-7 q-3,2 -4,9" fill="${c}" stroke="${KO}" stroke-width="3" stroke-linejoin="round"/>`;
+  if(st===1) return `<path d="M20,48 Q20,16 50,14 Q80,16 80,48 Q72,34 50,35 Q28,34 20,48 Z" fill="${c}" stroke="${KO}" stroke-width="3" stroke-linejoin="round"/>`+ah;
+  if(st===2) return `<path d="M18,46 Q18,12 50,12 Q82,12 82,46 Q60,40 50,40 Q40,40 18,46 Z" fill="${c}" stroke="${KO}" stroke-width="3" stroke-linejoin="round"/>`;
+  if(st===3) return `<path d="M18,50 L24,28 L32,42 L40,24 L50,40 L60,24 L68,42 L76,28 L82,50 Q60,36 50,36 Q40,36 18,50 Z" fill="${c}" stroke="${KO}" stroke-width="3" stroke-linejoin="round"/>`+ah;
+  return `<path d="M18,50 Q16,14 50,12 Q84,14 82,50 Q74,30 64,32 Q58,22 50,30 Q42,22 36,32 Q26,30 18,50 Z" fill="${c}" stroke="${KO}" stroke-width="3" stroke-linejoin="round"/>`+ah;
+}
+function browsPath(b){
+  if(b===1) return `<path d="M33,43 h11" stroke="${KO}" stroke-width="2.5" stroke-linecap="round"/><path d="M56,43 h11" stroke="${KO}" stroke-width="2.5" stroke-linecap="round"/>`;
+  if(b===2) return `<path d="M33,42 l11,3" stroke="${KO}" stroke-width="2.5" stroke-linecap="round"/><path d="M67,42 l-11,3" stroke="${KO}" stroke-width="2.5" stroke-linecap="round"/>`;
+  return `<path d="M33,43 q5.5,-3 11,-1" stroke="${KO}" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M56,42 q5.5,-2 11,1" stroke="${KO}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+}
+function facePath(ex){
+  const eye=(cx,cy)=>
+    `<ellipse cx="${cx}" cy="${cy}" rx="5" ry="5.5" fill="#fff" stroke="${KO}" stroke-width="2"/>` +
+    `<circle cx="${cx+.4}" cy="${cy+.5}" r="2.8" fill="#2e2622"/>` +
+    `<circle cx="${cx-.9}" cy="${cy-1.3}" r="1" fill="#fff"/>`;
+  const wink=(cx,cy)=>`<path d="M${cx-5},${cy} q5,-5 10,0" stroke="${KO}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+  const xeye=(cx,cy)=>`<path d="M${cx-4},${cy-4}L${cx+4},${cy+4}M${cx+4},${cy-4}L${cx-4},${cy+4}" stroke="${KO}" stroke-width="2.5" stroke-linecap="round" fill="none"/>`;
+  const nose=`<circle cx="50" cy="59" r="1.5" fill="${KO}" opacity=".28"/>`;
+  const smile=`<path d="M44,63 q6,5 12,0" stroke="${KO}" stroke-width="2.8" fill="none" stroke-linecap="round"/>`;
+  const grin=`<path d="M43,62 q7,7 14,0" stroke="${KO}" stroke-width="2.8" fill="none" stroke-linecap="round"/>`;
+  const flat=`<path d="M44,64 q6,-1 12,0" stroke="${KO}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+  const sad=`<path d="M44,66 q6,-4 12,0" stroke="${KO}" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
+  const ohface=`<ellipse cx="50" cy="64" rx="4.5" ry="3.5" fill="${KO}"/>`;
+  if(ex===1) return eye(38,52)+wink(62,52)+nose+grin;
+  if(ex===2) return eye(38,52)+eye(62,52)+nose+ohface;
+  if(ex===3) return xeye(38,52)+xeye(62,52)+nose+flat;
+  if(ex===4) return eye(38,52)+eye(62,52)+nose+sad;
+  return eye(38,52)+eye(62,52)+nose+smile;
+}
+function frecklesPath(f){
+  if(!f) return '';
+  const d='fill="#b06a3a"';
+  return `<circle cx="33" cy="59" r="1.2" ${d}/><circle cx="37" cy="61" r="1.2" ${d}/><circle cx="35" cy="63" r="1.2" ${d}/><circle cx="67" cy="59" r="1.2" ${d}/><circle cx="63" cy="61" r="1.2" ${d}/><circle cx="65" cy="63" r="1.2" ${d}/>`;
+}
+function hatPath(h,c){
+  if(h===1) return `<path d="M17,42 Q17,16 50,16 Q83,16 83,42 Q50,33 17,42 Z" fill="${c}" stroke="${KO}" stroke-width="3" stroke-linejoin="round"/><rect x="15" y="39" width="70" height="8" rx="4" fill="${c}" stroke="${KO}" stroke-width="3"/>`;
+  if(h===2) return `<path d="M19,40 Q19,15 50,15 Q81,15 81,40 Q50,30 19,40 Z" fill="${c}" stroke="${KO}" stroke-width="3" stroke-linejoin="round"/><path d="M48,41 Q88,36 95,46 Q58,48 48,43 Z" fill="${c}" stroke="${KO}" stroke-width="3" stroke-linejoin="round"/>`;
+  return '';
+}
+function accPath(a,hair){
+  if(a===1) return `<g stroke="${KO}" stroke-width="3" fill="rgba(255,255,255,.25)"><rect x="29" y="48" width="17" height="11" rx="3"/><rect x="54" y="48" width="17" height="11" rx="3"/><line x1="46" y1="53" x2="54" y2="53"/></g>`;
+  if(a===2) return `<g stroke="${KO}" stroke-width="3" fill="${hair}"><path d="M16,46 Q16,12 50,12 Q84,12 84,46" fill="none"/><rect x="10" y="44" width="12" height="17" rx="4"/><rect x="78" y="44" width="12" height="17" rx="4"/></g>`;
+  return '';
+}
+function chibi(o){
+  return `<svg viewBox="0 0 100 112">`+
+    `<path d="M16,112 Q16,84 50,84 Q84,84 84,112 Z" fill="${o.shirt}" stroke="${KO}" stroke-width="3"/>`+
+    `<rect x="43" y="71" width="14" height="15" rx="5" fill="${o.skin}" stroke="${KO}" stroke-width="3"/>`+
+    `<ellipse cx="50" cy="48" rx="30" ry="30" fill="${o.skin}" stroke="${KO}" stroke-width="3"/>`+
+    `<circle cx="20" cy="50" r="5" fill="${o.skin}" stroke="${KO}" stroke-width="3"/>`+
+    `<circle cx="80" cy="50" r="5" fill="${o.skin}" stroke="${KO}" stroke-width="3"/>`+
+    `<ellipse cx="33" cy="60" rx="6" ry="4" fill="#ff7a9d" opacity="0.33"/><ellipse cx="67" cy="60" rx="6" ry="4" fill="#ff7a9d" opacity="0.33"/>`+
+    browsPath(o.brows)+facePath(o.eyes)+frecklesPath(o.freckles)+
+    hairPath(o.hairStyle,o.hair)+hatPath(o.hat,o.shirt)+accPath(o.acc,o.hair)+
+    `</svg>`;
+}
+function chibiIcon(o){return L.divIcon({className:'',iconSize:[50,54],iconAnchor:[25,46],
+  html:`<div class="avatar self" style="width:50px;height:54px"><div class="chibi-pin">${chibi(o)}</div><span class="av-dot"></span></div>`});}
+
+/* ====== AVATAR JUGADOR (chibi con cara definida) ====== */
+const AV2={skin:SKIN[0],hair:HAIR[0],hairStyle:0,brows:0,eyes:0,freckles:0,shirt:SHIRT[0],hat:0,acc:0};
+
+/* cabeza cropada de chibi (para grillas y cuenta) */
+function chibiHead(o){return chibi(o).replace('viewBox="0 0 100 112"','viewBox="14 6 72 70"');}
+/* marcador del jugador en el mapa */
+function bustIcon(o){
+  return L.divIcon({className:'',iconSize:[46,52],iconAnchor:[23,50],
+    html:`<div style="position:relative;width:46px;height:52px;animation:wobble .72s steps(1) infinite">
+      <div class="chibi-pin" style="width:46px;height:52px">${chibi(o)}</div>
+      <span class="av-dot"></span></div>`});
+}
+/* guardarropa chibi */
+let wTab='cara';
+function setAV(k,v){ AV2[k]=v; renderAvatar(); }
+function setTab(t){ wTab=t; renderWardrobe(); }
+function swRow(label,arr,key){
+  let h=`<div class="ctl"><div class="ctl-label">${label}</div><div class="swatches">`;
+  arr.forEach(c=>h+=`<div class="sw ${AV2[key]===c?'on':''}" onclick="setAV('${key}','${c}')" style="background:${c}"></div>`);
+  return h+`</div></div>`;
+}
+function hgridFrom(key,count,labels){
+  let h=`<div class="hgrid">`;
+  for(let i=0;i<count;i++){
+    const o=Object.assign({},AV2); o[key]=i;
+    h+=`<div class="hcell ${AV2[key]===i?'on':''}" onclick="setAV('${key}',${i})">${chibiHead(o)}`+
+       (labels?`<span class="hcap">${labels[i]}</span>`:`<span class="hnum">${i+1}</span>`)+`</div>`;
+  }
+  return h+`</div>`;
+}
+function renderWardrobe(){
+  const tabs=[['cara','Cara'],['pelo','Pelo'],['ropa','Ropa'],['extra','Extra']];
+  let h=`<div class="wtabs">`+tabs.map(t=>`<div class="wtab ${wTab===t[0]?'on':''}" onclick="setTab('${t[0]}')">${t[1]}</div>`).join('')+`</div>`;
+  if(wTab==='cara'){
+    h+=`<div class="ctl"><div class="ctl-label">Expresión</div>`+hgridFrom('eyes',5,['normal','guiño','oh!','x_x','triste'])+`</div>`;
+    h+=`<div class="ctl"><div class="ctl-label">Cejas</div>`+hgridFrom('brows',3,['arqueada','plana','enojada'])+`</div>`;
+    h+=`<div class="ctl"><div class="ctl-label">Pecas <button class="cycle" onclick="setAV('freckles',${AV2.freckles?0:1})">${AV2.freckles?'quitar':'poner'}</button></div></div>`;
+    h+=swRow('Tono de piel',SKIN,'skin');
+  } else if(wTab==='pelo'){
+    h+=`<div class="ctl"><div class="ctl-label">Estilo de pelo</div>`+hgridFrom('hairStyle',8,null)+`</div>`;
+    h+=swRow('Color de pelo',HAIR,'hair');
+  } else if(wTab==='ropa'){
+    h+=swRow('Color de polera',SHIRT,'shirt');
+  } else if(wTab==='extra'){
+    h+=`<div class="ctl"><div class="ctl-label">Sombrero</div>`+hgridFrom('hat',3,['sin sombrero','jockey','gorra'])+`</div>`;
+    h+=`<div class="ctl"><div class="ctl-label">Accesorio</div>`+hgridFrom('acc',3,['nada','lentes','auriculares'])+`</div>`;
+  }
+  document.getElementById('avControls').innerHTML=h;
+}
+function renderAvatar(){ document.getElementById('avPreview').innerHTML=chibi(AV2); renderWardrobe(); }
+
+/* ====== NAV + RATING ====== */
+function show(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.t-'+name).forEach(t=>t.classList.add('active'));
+  if(name==='map') setTimeout(()=>MAP.invalidateSize(),50);
+  if(name==='cuenta') renderCuenta();
+  if(name==='hist') renderHistorial();
+}
+
+/* ============ SIMULACIÓN: 200 personas + micros (calles reales) ============ */
+const SQCOL=['#ff2d78','#2b6bff','#18c2b0','#7b2ff7','#19b6e8','#e3b505','#1c1a17'];
+const pick=a=>a[(Math.random()*a.length)|0];
+const lerp=(a,b,t)=>a+(b-a)*t;
+function randOpts(){return {skin:pick(SKIN),hair:pick(HAIR),hairStyle:(Math.random()*4)|0,
+  brows:(Math.random()*3)|0,eyes:(Math.random()*5)|0,freckles:(Math.random()*2)|0,
+  shirt:pick(SHIRT),hat:(Math.random()*3)|0,acc:(Math.random()*3)|0};}
+
+/* LOD: cerca (<50 m) = chibi detallado; lejos = cuadrado simple */
+const NEAR_M=50;
+function simpleIcon(c){return L.divIcon({className:'',iconSize:[14,14],iconAnchor:[7,7],
+  html:`<div class="sq-simple" style="background:${c}"></div>`});}
+function detailIcon(o){return L.divIcon({className:'',iconSize:[30,32],iconAnchor:[15,26],
+  html:`<div class="avatar mini2"><div class="chibi-pin" style="width:28px;height:30px">${chibi(o)}</div></div>`});}
+
+/* --- 200 peatones --- */
+const peds=[];
+function spawnPed(lat,lng){
+  const o=randOpts(), col=pick(SQCOL);
+  const m=L.marker([lat,lng],{icon:simpleIcon(col)}).addTo(MAP);
+  peds.push({m,lat,lng,vlat:0,vlng:0,t:0,o,col,lod:'far'});
+}
+for(let i=0;i<200;i++){
+  if(i<14)      spawnPed(CENTER[0]+(Math.random()-.5)*.0007, CENTER[1]+(Math.random()-.5)*.0007);  // alrededor del usuario
+  else if(i<64) spawnPed(LAMPA[0]+(Math.random()-.5)*.018,  LAMPA[1]+(Math.random()-.5)*.022);    // 50 en Lampa
+  else          spawnPed(CENTER[0]+(Math.random()-.5)*.04,   CENTER[1]+(Math.random()-.5)*.06);    // Santiago / Providencia
+}
+
+/* --- yo --- */
+// FEATURE TEMPORAL (para quitar luego): avatar arrastrable con el mouse.
+meMarker=L.marker(CENTER,{icon:bustIcon(AV2),draggable:true}).addTo(MAP);
+meMarker.dragging.disable();
+let moveOn=false;
+function toggleMove(){
+  moveOn=!moveOn;
+  document.getElementById('moveChip').classList.toggle('on',moveOn);
+  if(moveOn) meMarker.dragging.enable(); else meMarker.dragging.disable();
+}
+
+/* --- micros (buses) con pasajeros adentro --- */
+let BUS_COLOR='#e3b505';
+function busSvg(cat,mode,n,num,color){
+  const INK='#1c1a17';
+  const PPN=['#d62828','#2b6bff','#18c2b0','#7b2ff7','#e3b505','#fff','#ff6b35'];
+  const c=color||'#e3b505';
+  const isO=mode==='oscuro', isC=mode==='carica';
+  const bd=isO?'#111':c;
+  const wf=isO?'rgba(0,229,176,.85)':'rgba(184,212,240,.85)';
+  const sw=isC?'3':'1.5';
+  const glow=isO?'filter:drop-shadow(0 0 5px rgba(0,229,176,.5))':'';
+  function wh(x1,x2,cy,r){const ri=Math.round(r*.45);
+    return `<circle cx="${x1}" cy="${cy}" r="${r}" fill="${INK}"/><circle cx="${x1}" cy="${cy}" r="${ri}" fill="#666"/><circle cx="${x2}" cy="${cy}" r="${r}" fill="${INK}"/><circle cx="${x2}" cy="${cy}" r="${ri}" fill="#666"/>`;}
+  function paxRow(ox,oy,w,cnt,h){
+    if(!cnt)return '';let s='';const sp=(w-4)/Math.max(cnt,1);
+    for(let i=0;i<Math.min(cnt,9);i++){const x=Math.round(ox+2+sp*i+sp/2);
+      s+=`<rect x="${x-1}" y="${oy}" width="3" height="${h}" rx="1" fill="${PPN[i%PPN.length]}" stroke="${INK}" stroke-width=".4"/>`;}
+    return s;}
+  function badge(cx,top,text){const bg=isO?'#e3b505':INK,fg=isO?INK:'#e3b505';
+    return `<rect x="${cx-18}" y="${top}" width="36" height="11" rx="2" fill="${bg}"/><text x="${cx}" y="${top+8}" text-anchor="middle" font-family="'Archivo Black',sans-serif" font-size="7.5" fill="${fg}">${text}</text>`;}
+  if(cat==='red'){
+    const [VW,VH,bY,bH]=[82,44,11,22];const rx=isC?8:3;
+    const [wX,wY,wW,wH]=[8,bY+4,46,bH-9];
+    return `<svg viewBox="0 0 ${VW} ${VH}" width="${VW}" height="${VH}" xmlns="http://www.w3.org/2000/svg" style="${glow}">${badge(VW/2,1,num)}<rect x="2" y="${bY}" width="${VW-4}" height="${bH}" rx="${rx}" fill="${bd}" stroke="${INK}" stroke-width="${sw}"/>${isO?`<rect x="4" y="${bY+bH-4}" width="${VW-8}" height="3.5" fill="#e3b505" opacity=".75"/>`:''}
+<rect x="${wX}" y="${wY}" width="${wW}" height="${wH}" rx="2" fill="${wf}" stroke="${INK}" stroke-width="${isC?'1.5':'1'}"/>
+<line x1="${wX+14}" y1="${wY}" x2="${wX+14}" y2="${wY+wH}" stroke="${INK}" stroke-width="1"/>
+<line x1="${wX+28}" y1="${wY}" x2="${wX+28}" y2="${wY+wH}" stroke="${INK}" stroke-width="1"/>
+<rect x="58" y="${bY+3}" width="20" height="${bH-6}" rx="${isC?5:2}" fill="${wf}" stroke="${INK}" stroke-width="${isC?'1.5':'1'}"/>
+${isC?`<ellipse cx="79" cy="${bY+7}" rx="3" ry="2.5" fill="#ffe080" stroke="${INK}" stroke-width="1.5"/>`:''}
+${paxRow(wX,wY+2,wW,Math.min(n,6),wH-4)}${wh(13,64,38,isC?6:5)}</svg>`;}
+  if(cat==='interurban'){
+    const [VW,VH,bY,bH]=[96,50,11,28];const rx=isC?9:3;
+    const [wX,wY,wW,wH]=[8,bY+5,62,bH-14];
+    return `<svg viewBox="0 0 ${VW} ${VH}" width="${VW}" height="${VH}" xmlns="http://www.w3.org/2000/svg" style="${glow}">${badge(VW/2,1,num)}<rect x="2" y="${bY}" width="${VW-4}" height="${bH}" rx="${rx}" fill="${bd}" stroke="${INK}" stroke-width="${sw}"/>${isO?`<rect x="4" y="${bY+bH-4}" width="${VW-8}" height="3.5" fill="#e3b505" opacity=".75"/>`:''}
+<rect x="6" y="${bY+bH-7}" width="52" height="6" rx="1" fill="${isO?'#1a1a1a':'rgba(0,0,0,.2)'}" stroke="${isO?'#333':INK}" stroke-width="1"/>
+<rect x="${wX}" y="${wY}" width="${wW}" height="${wH}" rx="2" fill="${wf}" stroke="${INK}" stroke-width="${isC?'1.5':'1'}"/>
+<line x1="${wX+16}" y1="${wY}" x2="${wX+16}" y2="${wY+wH}" stroke="${INK}" stroke-width="1"/>
+<line x1="${wX+32}" y1="${wY}" x2="${wX+32}" y2="${wY+wH}" stroke="${INK}" stroke-width="1"/>
+<line x1="${wX+48}" y1="${wY}" x2="${wX+48}" y2="${wY+wH}" stroke="${INK}" stroke-width="1"/>
+<rect x="74" y="${bY+4}" width="18" height="${bH-9}" rx="${isC?6:2}" fill="${wf}" stroke="${INK}" stroke-width="${isC?'1.5':'1'}"/>
+${isC?`<ellipse cx="${VW-2}" cy="${bY+8}" rx="3.5" ry="3" fill="#ffe080" stroke="${INK}" stroke-width="1.5"/>`:''}
+${paxRow(wX,wY+2,wW,Math.min(n,8),wH-4)}${wh(16,72,44,isC?7:6)}</svg>`;}
+  const [VW,VH,bY,bH]=[112,55,11,32];const rx=isC?10:3;
+  const [wX,wY,wW,wH]=[8,bY+6,78,bH-14];
+  return `<svg viewBox="0 0 ${VW} ${VH}" width="${VW}" height="${VH}" xmlns="http://www.w3.org/2000/svg" style="${glow}">${badge(VW/2,1,num)}<rect x="2" y="${bY}" width="${VW-4}" height="${bH}" rx="${rx}" fill="${bd}" stroke="${INK}" stroke-width="${sw}"/>${isO?`<rect x="4" y="${bY+2}" width="${VW-8}" height="3" fill="#e3b505" opacity=".55"/><rect x="4" y="${bY+bH-5}" width="${VW-8}" height="3" fill="#e3b505" opacity=".55"/>`:''}
+<rect x="${wX}" y="${wY}" width="${wW}" height="${wH}" rx="2" fill="${wf}" stroke="${INK}" stroke-width="${isC?'1.5':'1'}"/>
+<line x1="${wX+20}" y1="${wY}" x2="${wX+20}" y2="${wY+wH}" stroke="${INK}" stroke-width="1"/>
+<line x1="${wX+40}" y1="${wY}" x2="${wX+40}" y2="${wY+wH}" stroke="${INK}" stroke-width="1"/>
+<line x1="${wX+60}" y1="${wY}" x2="${wX+60}" y2="${wY+wH}" stroke="${INK}" stroke-width="1"/>
+<rect x="90" y="${bY+4}" width="19" height="${bH-8}" rx="${isC?7:2}" fill="${wf}" stroke="${INK}" stroke-width="${isC?'1.5':'1'}"/>
+${isC?`<ellipse cx="${VW-2}" cy="${bY+9}" rx="4" ry="3.5" fill="#ffe080" stroke="${INK}" stroke-width="1.5"/>`:''}
+${paxRow(wX,wY+2,wW,Math.min(n,10),wH-4)}${wh(18,88,48,isC?8:7)}</svg>`;
+}
+function busIcon(n,num,color,isInterurban=false){
+  let win=''; for(let i=0;i<Math.min(n,9);i++) win+=`<span class="bus-pax" style="background:${SQCOL[i%SQCOL.length]};animation-delay:${(i*0.07).toFixed(2)}s"></span>`;
+  if(isInterurban){
+    const c=color||'#2b6bff';
+    return L.divIcon({className:'',iconSize:[88,50],iconAnchor:[44,28],
+      html:`<div style="animation:wobble .5s steps(1) infinite;display:inline-block">
+        <div style="font-family:'Archivo Black',sans-serif;font-size:7.5px;letter-spacing:1.2px;text-transform:uppercase;
+             background:var(--riso);color:#fff;border:2.5px solid #1c1a17;border-radius:4px 9px 0 0;
+             padding:2px 6px;text-align:center;white-space:nowrap">INTERURBANO</div>
+        <div style="width:88px;height:30px;background:${c};border:2.5px solid #1c1a17;border-top:none;
+             border-radius:0 0 8px 12px;display:flex;align-items:center;padding:0 6px;
+             box-shadow:3px 3px 0 #000;position:relative">
+          <span style="font-family:'Archivo Black',sans-serif;font-size:8px;color:var(--mustard);
+               background:rgba(0,0,0,.35);border-radius:2px;padding:0 3px;margin-right:3px;flex-shrink:0">${num}</span>
+          <div class="bus-win" style="flex:1">${win}</div>
+          <div style="position:absolute;bottom:-7px;left:10px;width:10px;height:10px;border-radius:50%;background:#1c1a17"></div>
+          <div style="position:absolute;bottom:-7px;right:8px;width:10px;height:10px;border-radius:50%;background:#1c1a17"></div>
+        </div>
+      </div>`});
+  }
+  return L.divIcon({className:'',iconSize:[72,32],iconAnchor:[36,16],
+    html:`<div class="bus" style="background:${BUS_COLOR}"><span class="bus-route" style="background:${color||'#1c1a17'}">${num}</span><div class="bus-win">${win}</div></div>`});
+}
+function paraderoIcon(color){return L.divIcon({className:'',iconSize:[14,14],iconAnchor:[7,7],
+  html:`<div class="parad" style="background:${color}"></div>`});}
+function davidStopIcon(){return L.divIcon({className:'',iconSize:[34,46],iconAnchor:[17,46],
+  html:`<div style="text-align:center">
+    <svg width="34" height="40" viewBox="0 0 34 40" xmlns="http://www.w3.org/2000/svg">
+      <path d="M17,38 Q7,26 5,18 A12,12 0 1,1 29,18 Q27,26 17,38Z"
+            fill="var(--bleed)" stroke="#1c1a17" stroke-width="2.5" stroke-linejoin="round"/>
+      <circle cx="17" cy="17" r="6.5" fill="rgba(239,231,210,.92)" stroke="#1c1a17" stroke-width="1.5"/>
+      <text x="17" y="21" text-anchor="middle" font-family="'Archivo Black',sans-serif" font-size="8" fill="#1c1a17">D</text>
+    </svg>
+    <div style="margin-top:-4px;font-family:'Archivo Black',sans-serif;font-size:7px;letter-spacing:.4px;
+         text-transform:uppercase;background:#1c1a17;color:var(--mustard);
+         padding:1px 4px;border-radius:2px;white-space:nowrap;display:inline-block">DAVID</div>
+  </div>`});}
+function buildPath(ll){
+  const cum=[0]; let tot=0;
+  for(let i=1;i<ll.length;i++){ tot+=MAP.distance(ll[i-1],ll[i]); cum.push(tot); }
+  return {pts:ll,cum,total:tot};
+}
+function posAt(p,d){
+  const {pts,cum,total}=p;
+  if(d<=0)return pts[0]; if(d>=total)return pts[pts.length-1];
+  let i=1; while(cum[i]<d) i++;
+  const seg=cum[i]-cum[i-1], t=seg?(d-cum[i-1])/seg:0;
+  return [lerp(pts[i-1][0],pts[i][0],t), lerp(pts[i-1][1],pts[i][1],t)];
+}
+
+/* ====== RECORRIDOS: Lampa ↔ Santiago ====== */
+const LINES=[
+  {code:'421',color:'#2b6bff',name:'Lampa → Metro P.Valdivia',micros:2,isInterurban:true,
+   pts:[[-33.2863,-70.8756],[-33.3167,-70.8617],[-33.4467,-70.7567],[-33.4550,-70.6783],[-33.4272,-70.6073]],
+   paraderos:[['Lampa Centro',[-33.2863,-70.8756]],['Lo Vargas',[-33.3167,-70.8617]],['Pudahuel',[-33.4467,-70.7567]],['Est. Central',[-33.4550,-70.6783]],['Metro P.Valdivia',[-33.4272,-70.6073]]]},
+  {code:'L02',color:'#18c2b0',name:'Cacique Colín → Lampa',micros:1,
+   pts:[[-33.2730,-70.9006],[-33.2797,-70.8873],[-33.2863,-70.8756]],
+   paraderos:[['Cacique Colín',[-33.2730,-70.9006]],['Cam. Chicauma',[-33.2797,-70.8873]],['Lampa Centro',[-33.2863,-70.8756]]]},
+  {code:'RUR-05',color:'#7b2ff7',name:'Lampa → P.Valdivia (Batuco)',micros:2,isInterurban:true,
+   pts:[[-33.2863,-70.8756],[-33.3080,-70.8440],[-33.3617,-70.7383],[-33.4272,-70.6073]],
+   paraderos:[['Lampa',[-33.2863,-70.8756]],['Batuco',[-33.3080,-70.8440]],['Quilicura',[-33.3617,-70.7383]],['Metro P.Valdivia',[-33.4272,-70.6073]]]},
+  {code:'116',color:'#e3b505',name:'Pudahuel → Metro P.Valdivia',micros:2,
+   pts:[[-33.4467,-70.7567],[-33.4550,-70.6783],[-33.4378,-70.6506],[-33.4272,-70.6073]],
+   paraderos:[['Pudahuel',[-33.4467,-70.7567]],['Est. Central',[-33.4550,-70.6783]],['Pl. de Armas',[-33.4378,-70.6506]],['Metro P.Valdivia',[-33.4272,-70.6073]]]},
+  {code:'B09',color:'#d62828',name:'Est. Central → Providencia',micros:2,
+   pts:[[-33.4550,-70.6783],[-33.4440,-70.6400],[-33.4378,-70.6506],[-33.4365,-70.6320],[-33.4272,-70.6073]],
+   paraderos:[['Est. Central',[-33.4550,-70.6783]],['Pl. Italia',[-33.4440,-70.6400]],['Pl. de Armas',[-33.4378,-70.6506]],['Bustamante',[-33.4365,-70.6320]],['Metro P.Valdivia',[-33.4272,-70.6073]]]},
+  {code:'LV',color:'#ff6b35',name:'Camino Lo Vargas',micros:1,
+   pts:[[-33.2863,-70.8756],[-33.281009,-70.856577],[-33.3167,-70.8617]],
+   paraderos:[['Lampa Centro',[-33.2863,-70.8756]],['Cam. Lo Vargas',[-33.281009,-70.856577]],['Lo Vargas',[-33.3167,-70.8617]]]},
+];
+const buses=[];
+LINES.forEach((ln,li)=>{
+  ln.path=buildPath(ln.pts);
+  ln.line=L.polyline(ln.pts,{color:ln.color,weight:3,opacity:.4,dashArray:'5 6'}).addTo(MAP);
+  ln.paraderoMarkers=[];
+  ln.paraderos.forEach(pr=>{
+    const mk=L.marker(pr[1],{icon:paraderoIcon(ln.color)}).addTo(MAP);
+    mk.bindTooltip(pr[0]+' · '+ln.code,{className:'fz-tip',direction:'top',offset:[0,-8],opacity:1});
+    ln.paraderoMarkers.push(mk); stopMarkers.push(mk);
+  });
+  ln.busIdx=[];
+  for(let mi=0; mi<ln.micros; mi++){
+    const bi=buses.length, startD=ln.path.total*(mi/ln.micros);
+    const m=L.marker(posAt(ln.path,startD),{icon:busIcon(6,ln.code,ln.color,ln.isInterurban||false),zIndexOffset:500}).addTo(MAP);
+    m.bindTooltip('🚌 '+ln.code+' · toca para puntuar',{className:'fz-tip',direction:'top',offset:[0,-18],opacity:1});
+    m.on('click',(idx=>()=>openMicro(idx))(bi));
+    buses.push({m,line:ln.line,path:ln.path,num:ln.code,color:ln.color,cat:'red',isInterurban:ln.isInterurban||false,n:4+((Math.random()*5)|0),d:startD,dir:1,speed:1.25+Math.random()*0.5,acc:0,lineIdx:li,rate:[0,0,0,0]});
+    ln.busIdx.push(bi);
+  }
+});
+// snapping a CALLES REALES con OSRM (por línea; si falla queda el trazo recto)
+LINES.forEach(ln=>{
+  const coords=ln.pts.map(p=>p[1]+','+p[0]).join(';');
+  fetch(`https://router.project-osrm.org/route/v1/driving/${coords}?overview=full&geometries=geojson`)
+    .then(r=>r.json())
+    .then(j=>{
+      const g=j&&j.routes&&j.routes[0]&&j.routes[0].geometry.coordinates;
+      if(g&&g.length>1){ const ll=g.map(c=>[c[1],c[0]]); const path=buildPath(ll); ln.path=path; ln.line.setLatLngs(ll);
+        ln.busIdx.forEach(bi=>{ buses[bi].path=path; buses[bi].d=Math.min(buses[bi].d,path.total); }); }
+    }).catch(()=>{});
+});
+
+/* parada especial: lugar donde David toma la micro */
+(function(){
+  const dm=L.marker([-33.280257,-70.853832],{icon:davidStopIcon(),zIndexOffset:800}).addTo(MAP);
+  dm.bindTooltip('📍 Lugar donde David toma la micro · Cam. Lo Vargas',
+    {className:'fz-tip',direction:'top',offset:[0,-46],opacity:1,permanent:false});
+})();
+
+/* ver un recorrido: muestra solo sus micros + paraderos */
+let activeLine=-1;
+function showRoute(li){
+  activeLine=li;
+  LINES.forEach((ln,j)=>{
+    const on=(j===li);
+    ln.line.setStyle({opacity:on?0.85:0});
+    ln.paraderoMarkers.forEach(mk=> on?mk.addTo(MAP):MAP.removeLayer(mk));
+    ln.busIdx.forEach(bi=> on?buses[bi].m.addTo(MAP):MAP.removeLayer(buses[bi].m));
+  });
+  document.getElementById('routeBanner').style.display='flex';
+  document.getElementById('routeBannerTxt').textContent='Recorrido '+LINES[li].code+' — toca una micro para puntuar';
+  show('map');
+  setTimeout(()=>{ MAP.invalidateSize(); MAP.fitBounds(L.latLngBounds(LINES[li].pts),{padding:[40,40]}); },90);
+}
+function showAllRoutes(){
+  activeLine=-1;
+  LINES.forEach(ln=>{ ln.line.setStyle({opacity:0.4}); ln.paraderoMarkers.forEach(mk=>mk.addTo(MAP)); ln.busIdx.forEach(bi=>buses[bi].m.addTo(MAP)); });
+  document.getElementById('routeBanner').style.display='none';
+}
+/* lista de recorridos con secuencia de estaciones */
+function renderRoutes(){
+  document.getElementById('routeList').innerHTML=LINES.map((ln,i)=>
+    `<div class="route-card" onclick="showRoute(${i})">
+      <span class="route-badge" style="background:${ln.color}">${ln.code}</span>
+      <div class="route-info">
+        <div class="route-name">${ln.name}</div>
+        <div class="route-meta">${ln.paraderos.length} paraderos · ${ln.micros} micro${ln.micros>1?'s':''} en ruta</div>
+        <div class="route-stops">${ln.paraderos.map(pr=>pr[0]).join(' → ')}</div>
+      </div>
+      <span class="route-go">▸</span></div>`).join('');
+}
+renderRoutes();
+
+function changeBusColor(c){
+  BUS_COLOR=c;
+  document.querySelectorAll('.bus-swatch').forEach(s=>s.classList.toggle('active',s.dataset.col===c));
+  buses.forEach(b=>{ if(!b.isInterurban) b.m.setIcon(busIcon(b.n,b.num,b.color,false)); });
+}
+
+/* puntuar la micro (ocupación, reemplaza el 1-5) */
+const OCC=[['Vacía','😌','#1b998b'],['Normal','🙂','#2b6bff'],['Llena','😣','#e3b505'],['Repleta','😫','#d62828']];
+function renderRate(i){
+  const b=buses[i]; const total=b.rate.reduce((a,x)=>a+x,0);
+  let lead=0; for(let k=1;k<4;k++) if(b.rate[k]>b.rate[lead]) lead=k;
+  let h=`<div class="rate-q">¿Cómo viene la ${b.num}?</div><div class="rate-btns">`;
+  OCC.forEach((o,k)=>h+=`<div class="rate-b" style="--rc:${o[2]}" onclick="rateMicro(${i},${k})">${o[1]}<span>${o[0]}</span></div>`);
+  h+=`</div>`;
+  if(total>0) h+=`<div class="rate-res">la gente dice: <b style="color:${OCC[lead][2]}">${OCC[lead][0]}</b> · ${total} voto${total>1?'s':''}</div>`;
+  document.getElementById('microRate').innerHTML=h;
+}
+function rateMicro(i,k){ buses[i].rate[k]++; renderRate(i); toast('¡Puntuaste la '+buses[i].num+'!'); }
+
+/* sube/baja gente en cada parada */
+function busStop(b){
+  const here=b.m.getLatLng(); let changed=false;
+  if(b.n>2 && Math.random()<0.5){ b.n--; spawnPed(here.lat+(Math.random()-0.5)*0.0008, here.lng+(Math.random()-0.5)*0.0008); changed=true; }
+  if(b.n<10 && Math.random()<0.5){
+    let best=-1,bd=120; peds.forEach((p,i)=>{const d=MAP.distance(here,[p.lat,p.lng]); if(d<bd){bd=d;best=i;}});
+    if(best>=0){ MAP.removeLayer(peds[best].m); peds.splice(best,1); b.n++; changed=true; }
+  }
+  if(changed){ b.m.setIcon(busIcon(b.n,b.num,b.color,b.isInterurban||false)); b.m.setTooltipContent('🚌 '+b.num+' · '+b.n+' a bordo'); }
+}
+
+/* --- bucle --- */
+setInterval(()=>{
+  buses.forEach(b=>{
+    b.d+=b.speed*b.dir; b.acc+=b.speed;
+    if(b.d>=b.path.total){b.d=b.path.total;b.dir=-1;}
+    if(b.d<=0){b.d=0;b.dir=1;}
+    if(b.acc>=250){b.acc=0; busStop(b);}
+    b.m.setLatLng(posAt(b.path,b.d));
+  });
+  if(boardedMicro>=0){
+    const bp=buses[boardedMicro].m.getLatLng(); meMarker.setLatLng([bp.lat,bp.lng]);
+    if(MAP.distance(MAP.getCenter(),bp)>80) MAP.panTo(bp,{animate:true,duration:0.6}); // cámara sigue la micro
+  }
+  const me=meMarker.getLatLng();
+  peds.forEach(p=>{
+    if(p.t<=0){ p.vlat=(Math.random()-0.5)*0.00003; p.vlng=(Math.random()-0.5)*0.00003; p.t=6+Math.floor(Math.random()*10); }
+    p.t--; p.lat+=p.vlat; p.lng+=p.vlng;
+    p.m.setLatLng([p.lat,p.lng]);
+    const near = MAP.distance(me,[p.lat,p.lng]) < NEAR_M;   // LOD a 50 m
+    if(near && p.lod!=='near'){ p.lod='near'; p.m.setIcon(detailIcon(p.o)); }
+    else if(!near && p.lod!=='far'){ p.lod='far'; p.m.setIcon(simpleIcon(p.col)); }
+  });
+  // si hay panel de micro abierto, actualiza la distancia/permiso de comentar
+  if(currentMicro>=0 && document.getElementById('microPanel').classList.contains('open')){
+    setMicroProximity(MAP.distance(me, buses[currentMicro].m.getLatLng()));
+  }
+}, 200);
+
+/* ============ COMENTARIOS DE LOS QUE VAN ARRIBA DE LA MICRO ============ */
+const HANDLES=['doña_rosa','el_tucapel','jorge_lampa','kata_b','nico_batuco','la_seño','dani_rural','pancho','vale_r','tio_beto','mechita','seba_l','comadre_luis'];
+const CMTS=[
+  'La 421 viene pasando recién por Lo Vargas, viene llena chiquillos 😮‍💨',
+  '¿Alguien en el paradero de Batuco? ¿Viene el bus rural?',
+  'Avisé por el botón del paradero que somos 4 esperando en la esquina',
+  'Va repleta esta 421 😮‍💨','El chofer va con todo por la carretera jaja',
+  '¿Esta para en Pudahuel?','Subió una señora con empanadas caseras 😋',
+  'Qué frío hace en Lampa hoy','Me quedan 2 paraderos nomás',
+  'Iba full pero ya se bajó harta gente en Batuco',
+  'Perdí la tarjeta bip otra vez 😭','Va lento por el camino de tierra',
+  'Por fin llega la micro, llevo 40 minutos esperando',
+  'Buena ruta esta para ir al centro','El asiento del fondo está libre',
+  '¿Alguien sabe si el 421 pasa por Quilicura?',
+  'Se subió alguien con sopaipillas desde Lampa 🤤',
+  'Ojalá pongan más frecuencia en esta ruta rural',
+];
+let currentMicro=-1, cmtTimer=null, boardedMicro=-1, toastT=null;
+const microComments=buses.map(()=>[]);   // comentarios persistentes por micro
+const tripHistory=[];                      // micros que tomaste
+function openMicro(i){
+  currentMicro=i;
+  document.getElementById('microTitle').textContent='Micro '+buses[i].num;
+  renderRate(i);                                      // puntuación de ocupación
+  renderStored(i);                                    // muestra comentarios guardados
+  if(microComments[i].length===0){ for(let k=0;k<3;k++) pushComment(false); }
+  document.getElementById('microPanel').classList.add('open');
+  setMicroProximity(MAP.distance(meMarker.getLatLng(), buses[i].m.getLatLng()));
+  updateBoardBtn();
+  clearInterval(cmtTimer);
+  cmtTimer=setInterval(()=>pushComment(false), 2600);
+}
+function commentEl(c){
+  const el=document.createElement('div'); el.className='cmt';
+  el.innerHTML=`<div class="cmt-av" style="background:${c.col}"></div>`+
+    `<div><div class="cmt-name" style="${c.self?'color:var(--riso)':''}">${c.name}</div>`+
+    `<div class="cmt-txt">${c.txt}</div></div>`;
+  return el;
+}
+function renderStored(i){
+  const feed=document.getElementById('microFeed'); feed.innerHTML='';
+  const arr=microComments[i];
+  for(let k=arr.length-1;k>=0;k--) feed.prepend(commentEl(arr[k])); // viejo->nuevo: el nuevo queda arriba
+}
+function meNearMicro(){
+  if(currentMicro<0) return false;
+  return MAP.distance(meMarker.getLatLng(), buses[currentMicro].m.getLatLng())<=50;
+}
+// Solo puedes comentar si estás a ≤50 m de la micro: si no, se bloquea el input.
+function setMicroProximity(d){
+  if(currentMicro<0) return;
+  const near=d<=50;
+  const inp=document.getElementById('microInput');
+  const btn=document.querySelector('.micro-send');
+  inp.disabled=!near; if(btn) btn.disabled=!near;
+  inp.placeholder = near ? 'comenta a bordo...' : 'acércate (≤50 m) para comentar';
+  const aboard = (boardedMicro===currentMicro) ? ('tú + '+buses[currentMicro].n) : (''+buses[currentMicro].n);
+  document.getElementById('microSub').textContent =
+    'a bordo: '+aboard+' · '+(near?'estás a bordo ✓':'a '+Math.round(d)+' m de ti');
+}
+function pushComment(self){
+  if(currentMicro<0) return;
+  if(self && !meNearMicro()) return;            // gating: solo a ≤50 m de la micro
+  const inp=document.getElementById('microInput');
+  const c={name:self?'tú':pick(HANDLES), col:pick(SQCOL), self,
+           txt:self?(inp.value.trim()||'¡hola a bordo!'):pick(CMTS)};
+  const arr=microComments[currentMicro]; arr.unshift(c); while(arr.length>40) arr.pop();
+  const feed=document.getElementById('microFeed');
+  feed.prepend(commentEl(c));                // nuevo arriba, empuja los demás hacia abajo
+  while(feed.children.length>40) feed.removeChild(feed.lastChild);
+  if(self) inp.value='';
+}
+function sendMicro(){
+  if(currentMicro>=0 && !meNearMicro()){ toast('estás muy lejos de la micro'); return; }
+  pushComment(true);
+}
+function closeMicro(){ document.getElementById('microPanel').classList.remove('open'); clearInterval(cmtTimer); currentMicro=-1; }
+
+/* subirse/bajarse de la micro (viajas con ella) */
+function updateBoardBtn(){
+  const btn=document.getElementById('microBoard');
+  const on=boardedMicro===currentMicro;
+  btn.textContent=on?'Bajarme':'Subirme';
+  btn.classList.toggle('on',on);
+}
+function boardToggle(){
+  if(currentMicro<0) return;
+  if(boardedMicro===currentMicro){              // bajarse
+    boardedMicro=-1;
+    const h=buses[currentMicro].m.getLatLng();
+    meMarker.setLatLng([h.lat+0.0003,h.lng]);   // quedas al lado
+  } else {
+    if(!meNearMicro()){ toast('acércate (≤50 m) para subir'); return; }
+    boardedMicro=currentMicro;
+    if(moveOn) toggleMove();                     // apaga el arrastre manual
+    tripHistory.unshift({num:buses[currentMicro].num, time:nowTime()});
+    renderHistory();
+    MAP.setView(buses[currentMicro].m.getLatLng(),16,{animate:true}); // acerca al subir
+  }
+  updateBoardBtn();
+}
+function nowTime(){ try{return new Date().toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'});}catch(e){return '';} }
+function renderHistory(){ renderHistorial(); }
+
+function renderCuenta(){
+  const user=(document.getElementById('f-user').value||'').trim()||'invitad@';
+  const trips=tripHistory.length;
+  const uniqueRoutes=trips?[...new Set(tripHistory.map(t=>t.num))].length:0;
+  const eventsGoing=EVENTS.filter(e=>e.youGo).length;
+  const badge=trips>=10?'viajero punk':trips>=5?'pasajero estrella':trips>=1?'recién subo':null;
+  let favMicro=null,favCount=0;
+  if(trips){
+    const freq={};
+    tripHistory.forEach(t=>{freq[t.num]=(freq[t.num]||0)+1;});
+    const top=Object.entries(freq).sort((a,b)=>b[1]-a[1])[0];
+    if(top){favMicro=LINES.find(ln=>ln.code===top[0]);favCount=top[1];}
+  }
+  document.getElementById('cuentaContent').innerHTML=
+    `<div class="cuenta-head">
+       <div class="cuenta-bust">${chibiHead(AV2)}</div>
+       <div>
+         <div class="headline" style="font-size:26px;color:var(--ink);transform:rotate(-1.5deg);line-height:1">@${user}</div>
+         <div class="cuenta-handle">▸ usuario fanzine</div>
+         ${badge?`<div class="cuenta-badge">${badge}</div>`:''}
+       </div>
+     </div>
+     <div class="stat-grid">
+       <div class="stat-card"><div class="stat-num">${trips}</div><div class="stat-label">viajes</div></div>
+       <div class="stat-card"><div class="stat-num">${uniqueRoutes}</div><div class="stat-label">rutas</div></div>
+       <div class="stat-card"><div class="stat-num">${eventsGoing}</div><div class="stat-label">eventos</div></div>
+     </div>
+     ${favMicro
+       ?`<div class="headline" style="font-size:17px;margin:0 20px 8px;color:var(--ink)">Micro favorita</div>
+          <div class="fav-micro">
+            <span class="route-badge" style="background:${favMicro.color}">${favMicro.code}</span>
+            <div class="route-info"><div class="route-name">${favMicro.name}</div>
+            <div class="route-meta">tomada ${favCount} vez${favCount>1?'es':''}</div></div>
+          </div>`
+       :`<div style="margin:0 20px 10px"><div class="route-meta" style="color:var(--ink-soft)">▸ sube a una micro para registrar tu primera línea</div></div>`}
+     <div class="headline" style="font-size:17px;margin:0 20px 8px;color:var(--ink)">Tu avatar</div>
+     <div class="av-big-wrap">${chibi(AV2)}</div>
+     <div style="margin:0 20px 24px">
+       <div class="send" onclick="editarAvatar()" style="display:inline-block;transform:rotate(-1.5deg)">Editar avatar →</div>
+     </div>`;
+}
+
+function editarAvatar(){
+  showCool('avatarScreen');
+  renderAvatar();
+}
+
+function renderHistorial(){
+  const trips=tripHistory.length;
+  const uniqueRoutes=trips?[...new Set(tripHistory.map(t=>t.num))].length:0;
+  const sumEl=document.getElementById('histSummary');
+  if(sumEl) sumEl.innerHTML=
+    `<div class="hist-summary">
+       <div class="hist-sum-card"><div class="hist-sum-num">${trips}</div><div class="hist-sum-lbl">viajes totales</div></div>
+       <div class="hist-sum-card"><div class="hist-sum-num">${uniqueRoutes}</div><div class="hist-sum-lbl">rutas distintas</div></div>
+     </div>`;
+  const el=document.getElementById('histList');
+  if(!el) return;
+  if(!trips){
+    el.innerHTML=`<div class="hist-empty">aún no te has subido<br>a ninguna micro 🚌<br><br>usa <b>Subirme</b> cuando estés<br>cerca de un bus</div>`;
+    return;
+  }
+  el.innerHTML=tripHistory.map((t,i)=>{
+    const ln=LINES.find(l=>l.code===t.num);
+    return `<div class="ticket" style="transform:rotate(${(i%2?1:-1)*0.9}deg)">
+      <span class="ticket-num" style="background:${ln?ln.color:'var(--riso)'}">${t.num}</span>
+      <div class="ticket-info">
+        <div class="ticket-name">${ln?ln.name:'Recorrido '+t.num}</div>
+        <div class="ticket-time">🕐 ${t.time}</div>
+      </div>
+      <div class="ticket-torn">#${trips-i}</div>
+    </div>`;
+  }).join('');
+}
+renderHistory();
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove('show'),1600);
+}
+
+/* ====== PLANIFICADOR DE VIAJE ====== */
+const PROV=[-33.2863,-70.8756]; // Lampa Centro (paradero 421)
+const CENT=[-33.4272,-70.6073]; // Metro Pedro de Valdivia
+
+function openPlanner(){
+  renderPlanner();
+  closeMicro();
+  document.getElementById('tripModal').classList.add('open');
+  show('map');
+  setTimeout(()=>MAP.invalidateSize(),60);
+}
+function closePlanner(){
+  document.getElementById('tripModal').classList.remove('open');
+}
+
+function renderPlanner(){
+  const dist=MAP.distance(PROV,CENT);
+  const walkMin=Math.round(dist/(5000/60));
+  const bikeMin=Math.round(dist/(15000/60));
+  const scootMin=Math.round(dist/(20000/60));
+
+  // Encuentra la mejor opción de micro: para cada línea calcula
+  // walk_to_stop + wait_for_bus + ride_to_centro
+  let bestBus=null;
+  LINES.forEach((ln,li)=>{
+    // paradero más cercano a Providencia
+    let nProv=null,dProv=Infinity;
+    ln.paraderos.forEach(pr=>{const d=MAP.distance(PROV,pr[1]);if(d<dProv){dProv=d;nProv=pr;}});
+    // paradero más cercano a Centro
+    let nCent=null,dCent=Infinity;
+    ln.paraderos.forEach(pr=>{const d=MAP.distance(CENT,pr[1]);if(d<dCent){dCent=d;nCent=pr;}});
+    if(!nProv||!nCent)return;
+    // bus de esta línea más cercano al paradero de Providencia
+    let nearBus=null,nearBusDist=Infinity;
+    ln.busIdx.forEach(bi=>{
+      const d=MAP.distance(buses[bi].m.getLatLng(),nProv[1]);
+      if(d<nearBusDist){nearBusDist=d;nearBus=buses[bi];}
+    });
+    if(!nearBus)return;
+    const wMin=Math.round(dProv/(5000/60));
+    const waitMin=Math.max(1,Math.round(nearBusDist/(20000/60)));
+    const rideMin=Math.max(2,Math.round(MAP.distance(nProv[1],nCent[1])/(20000/60)));
+    const total=wMin+waitMin+rideMin;
+    if(!bestBus||total<bestBus.total){
+      bestBus={ln,li,total,walkDist:Math.round(dProv),walkMin:wMin,
+        waitMin,rideMin,busDist:Math.round(nearBusDist),
+        fromStop:nProv[0],toStop:nCent[0]};
+    }
+  });
+
+  // ¿Está lejos el bus? → badge de urgencia
+  const busUrgent=bestBus&&bestBus.busDist<300;
+
+  // Arma todas las opciones y las ordena por tiempo total
+  const opts=[
+    {id:'bus',icon:'🚌',label:'Micro',sub:bestBus?'Línea '+bestBus.ln.code:'—',
+     min:bestBus?bestBus.total:99,
+     detail:bestBus
+       ? `Camina <b>${bestBus.walkDist}m</b> hasta paradero "<b>${bestBus.fromStop}</b>" (${bestBus.walkMin} min)\n`+
+         (busUrgent
+           ? `<span class="bus-coming">🔴 ${bestBus.ln.code} llegando ya · a ${bestBus.busDist}m</span>`
+           : `<span class="bus-pill">🚌 ${bestBus.ln.code} · a ${bestBus.busDist}m · ~${bestBus.waitMin} min</span>`)+
+         `\nViaja hasta "<b>${bestBus.toStop}</b>": ${bestBus.rideMin} min`
+       : 'sin conexión directa disponible',
+     action:()=>{closePlanner();if(bestBus)showRoute(bestBus.li);}},
+    {id:'scooter',icon:'🛴',label:'Scooter',sub:'Lime / Grin',
+     min:scootMin,
+     detail:`${(dist/1000).toFixed(1)}km · Lime y Grin disponibles en Providencia\n~$${Math.round(scootMin*65)} CLP estimado · sin taco`,
+     action:()=>{closePlanner();toast('¡Que no te pase a llevar!');}},
+    {id:'bike',icon:'🚲',label:'Bicicleta',sub:'BikeSantiago',
+     min:bikeMin,
+     detail:`${(dist/1000).toFixed(1)}km · estaciones BikeSantiago en Providencia y Centro\ngratis primera media hora`,
+     action:()=>{closePlanner();toast('¡Pedalea nomás!');}},
+    {id:'walk',icon:'🚶',label:'A pie',sub:'por Alameda',
+     min:walkMin,
+     detail:`${(dist/1000).toFixed(1)}km · ruta directa por Alameda\ngratis · buen ejercicio`,
+     action:()=>{closePlanner();toast('¡Buenas piernas!');}},
+  ].sort((a,b)=>a.min-b.min);
+
+  window._tripOpts=opts;
+
+  document.getElementById('tripBody').innerHTML=opts.map((o,idx)=>
+    `<div class="tcard${idx===0?' best':''}" onclick="tripAct(${idx})">
+      <div class="tcard-row">
+        <span class="tcard-icon">${o.icon}</span>
+        <div style="flex:1"><div class="tcard-name">${o.label}</div><div class="tcard-sub">${o.sub}</div></div>
+        <div class="tcard-time">${o.min}<span> min</span></div>
+      </div>
+      <div class="tcard-detail">${o.detail.replace(/\n/g,'<br>')}</div>
+    </div>`).join('');
+}
+function tripAct(i){if(window._tripOpts&&window._tripOpts[i])window._tripOpts[i].action();}
+
+/* ====== BOLETÍN ESPECIAL (flash de prensa antigua) ====== */
+let bulletinAutoClose=null,lastBulletin=-1;
+function nearestEvent(){
+  const me=meMarker.getLatLng();
+  let best=-1,bestD=Infinity;
+  EVENTS.forEach((ev,i)=>{
+    const d=MAP.distance([me.lat,me.lng],ev.pos);
+    if(d<bestD&&i!==lastBulletin){bestD=d;best=i;}
+  });
+  if(best<0)best=(lastBulletin+1)%EVENTS.length;
+  return best;
+}
+function showBulletin(){
+  if(document.getElementById('eventModal').classList.contains('open'))return;
+  if(document.getElementById('microPanel').classList.contains('open'))return;
+  const i=nearestEvent(); lastBulletin=i;
+  const e=EVENTS[i];
+  document.getElementById('boletin-kicker').textContent=
+    e.type==='mascota'?'▸ búsqueda en '+e.comuna:
+    e.type==='empleo'?'▸ trabajo en '+e.comuna:
+    e.type==='servicio'?'▸ servicio en '+e.comuna:
+    e.type==='musical'?'▸ música en '+e.comuna:
+    '▸ evento en '+e.comuna;
+  document.getElementById('boletin-title').innerHTML=e.emoji+'&nbsp;'+e.title.replace('<br>',' ');
+  document.getElementById('boletin-meta').innerHTML=
+    `<b>${e.when}</b> · ${e.place}<br>${e.desc.length>60?e.desc.slice(0,60)+'…':e.desc}`;
+  document.getElementById('boletin-evIdx').value=i;
+  const b=document.getElementById('bulletin');
+  b.classList.remove('open','running');
+  void b.offsetWidth;
+  b.classList.add('open','running');
+  clearTimeout(bulletinAutoClose);
+  bulletinAutoClose=setTimeout(closeBulletin,7000);
+}
+function closeBulletin(){
+  const b=document.getElementById('bulletin');
+  b.classList.remove('open','running');
+  clearTimeout(bulletinAutoClose);
+}
+function bulletinGo(){
+  const i=parseInt(document.getElementById('boletin-evIdx').value);
+  closeBulletin();
+  openEvent(i);
+}
+setTimeout(()=>{showBulletin();setInterval(showBulletin,40000);},12000);
+</script>
+</body>
+</html>
