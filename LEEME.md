@@ -35,28 +35,26 @@ servidor local, por ejemplo `npx serve .`, y abran la dirección que indique.
 | `EQUIPO` | Los 6 integrantes: letra, nombre, cara en la foto, habilidad, fortalezas, aporte, rol y aprendizaje individual |
 | `PROYECTOS` | Las 9 fichas: contexto, desafío, investigación, decisiones, resultados, competencias, aprendizajes y evidencias |
 | `PORTADAS` | La portada de cada proyecto en la galería (imagen o cifra clave) |
+| `PERFIL` | Las 5 competencias de la carrera (sección Competencias): saberes, análisis crítico, mejora y proyectos |
 | `COMPETENCIAS` | Las 6 competencias del perfil de egreso de la mención (C1 a C6) |
 | `TRAYECTORIA`, `EXPERIENCIAS`, `CAMBIOS` | Sección Trayectoria |
 | `APRENDIZAJES` | Aprendizajes colectivos |
 | `GANTT`, `ROLES`, `AJUSTES` | Carta Gantt real del 22/11, roles y bitácora de ajustes |
 | `H` | Textos de ayuda que aparecen en los campos vacíos |
 
-- Un campo con valor `null` aparece en el sitio como **"Por completar"** con la indicación de qué escribir.
-  Dentro de un texto se puede marcar algo pendiente con `PEND("…")`.
-- El botón de abajo a la derecha cuenta los campos pendientes de la vista y muestra la "versión limpia".
-  **Antes de entregar, no debería quedar ninguno.**
+- Un campo con valor `null` (o un texto `PEND("…")`) no se muestra en el sitio. La lista de abajo indica lo que sigue sin datos.
 
 ## Lo que falta para terminar
 
 1. **Aprendizaje individual** de cada integrante (`EQUIPO[].aprendizaje`). Lo pide la rúbrica (criterios 04 y 05).
 2. **Cognito (ficha 09):** está vacía. No se encontraron archivos del proyecto. Completarla o quitarla de `PROYECTOS` y de `PORTADAS`.
 3. **Resultados pendientes:** resultado del Desafío Futuro Copec, de JUMP Chile, cuántas empresas y socios logró Salimos a Recreo, feedback del PechaKucha y de FRESCA.
-4. **Equipo de Money Maker (ficha 01):** quiénes participaron.
+4. **Proyectos sin ficha:** LUMI, Diabeni y Un Día de Sueldo aparecen en Competencias sin ficha. Además, cotejar los nombres de las cinco competencias, las cifras y el precio final del lápiz.
 5. **Evidencias sin imagen:** capturas del prototipo de UniVuelta, de AuraRed / Brújula Azul, del brochure de Salimos a Recreo y de la presentación del PechaKucha. Guardarlas en `assets/ev/` y poner la ruta en `img` (agregar `fit: "contain"` si es un diagrama).
 6. **Trayectoria:** "Cómo cambió nuestra forma de trabajar" (`CAMBIOS`) y lo que hacemos distinto en los aprendizajes 05 y 06.
 7. **Bitácora de ajustes** (`AJUSTES`): lo que cambió de la Carta Gantt y por qué. La rúbrica lo premia (criterio 07, nivel Destacado).
 8. **Confirmar fechas:** Copec y UniVuelta están ubicados en el primer semestre por la carpeta donde estaban.
-9. `HOY` está fijo en `[11, 27]`: actualizarlo (o calcularlo con la fecha actual) para que la franja amarilla de la Gantt marque el día correcto.
+9. La franja amarilla de la Gantt ya usa la fecha del día.
 10. **Publicarlo online** con un enlace accesible para entregarlo en Canvas (ver abajo).
 
 ## Publicación

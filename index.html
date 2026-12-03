@@ -181,6 +181,34 @@ body.limpio .borr::after { display: none; }
 .persona dd { margin: 0; font-size: .8rem; line-height: 1.45; }
 .persona dd.aporte { font-weight: 600; color: var(--violeta); }
 
+/* Reflexión que aparece al pasar el mouse, enfocar o tocar */
+.persona.con-frase { position: relative; cursor: help; }
+.persona-frase { position: absolute; inset: 0; z-index: 4; overflow-y: auto; padding: 18px 16px; background: var(--violeta); color: var(--papel); display: grid; gap: 12px; align-content: start; opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; }
+.persona-frase .mono { color: var(--lima); }
+.persona-frase p { font-size: .9rem; line-height: 1.55; }
+.persona.con-frase:hover .persona-frase, .persona.con-frase:focus .persona-frase { opacity: 1; visibility: visible; }
+.pista { color: var(--violeta); font-weight: 600; }
+.ind .frase { display: none; grid-column: 2 / -1; font-size: .92rem; border-left: 3px solid var(--lima); padding-left: 12px; }
+.ind.con-frase { cursor: help; }
+.ind.con-frase .pista { color: var(--lima); }
+.ind.con-frase:hover .frase, .ind.con-frase:focus .frase { display: block; }
+
+/* ---------- Competencias ---------- */
+.marco-saber { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--g); }
+.ck { gap: 20px; scroll-margin-top: 80px; }
+.ck-titulo { font-family: var(--display); font-weight: 800; font-size: clamp(1.6rem, 2.8vw, 2.4rem); line-height: 1.1; text-transform: uppercase; color: var(--violeta); }
+.ck-idea { font-size: 1.1rem; font-weight: 600; max-width: 60ch; }
+.ck-saberes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--g); }
+.ck-saberes .caja p, .ck details p { font-size: .92rem; }
+.ck-proys { display: flex; flex-wrap: wrap; gap: 8px; }
+.ck-proys a, .ck-proys span { border-radius: 999px; padding: 7px 14px; font-size: .86rem; font-weight: 600; text-decoration: none; }
+.ck-proys a { background: var(--violeta); color: var(--lima); }
+.ck-proys span { border: 1.5px dashed var(--gris); color: var(--gris); }
+.ck details { border-top: 1px solid var(--linea); padding-top: 14px; }
+.ck summary { cursor: pointer; font-weight: 600; color: var(--violeta); }
+.ck details > div { margin-top: 14px; display: grid; gap: var(--g); }
+.ck-cierre { border-left: 3px solid var(--violeta); padding-left: 14px; max-width: 70ch; }
+
 /* ---------- 02 Archivo ---------- */
 .comps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--g); }
 .comp { border-radius: 14px; padding: 16px; display: grid; gap: 6px; align-content: start; background: rgba(244,241,250,.06); border: 1px solid rgba(244,241,250,.14); }
@@ -382,6 +410,7 @@ table.comp-tabla { width: 100%; border-collapse: collapse; min-width: 620px; fon
   .t-lema, .t-foto, .t-cifras, .t-udp { grid-column: span 6; }
   .t-intro { grid-column: span 12; }
   .roles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ck-saberes, .marco-saber { grid-template-columns: minmax(0, 1fr); }
   .ficha-cuerpo { grid-template-columns: minmax(0, 1fr); }
   .ficha-indice { position: static; display: flex; flex-wrap: wrap; }
   .ficha-indice .lab { width: 100%; }
@@ -426,9 +455,10 @@ table.comp-tabla { width: 100%; border-collapse: collapse; min-width: 620px; fon
   <a class="logo" href="#inicio" aria-label="Pivots, ir al inicio"><img src="assets/logo-pivots.webp" alt="Pivots" width="54" height="18"></a>
   <ul>
     <li><a class="l" href="#pivots" data-sec="pivots">Equipo</a></li>
-    <li><a class="l" href="#archivo" data-sec="archivo">Archivo</a></li>
     <li><a class="l" href="#trayectoria" data-sec="trayectoria">Trayectoria</a></li>
-    <li><a class="l" href="#aprendizajes" data-sec="aprendizajes">Aprendizajes</a></li>
+    <li><a class="l" href="#competencias" data-sec="competencias">Competencias</a></li>
+    <li><a class="l" href="#archivo" data-sec="archivo">Proyectos</a></li>
+    <li><a class="l" href="#aprendizajes" data-sec="aprendizajes">Reflexión</a></li>
     <li><a class="l" href="#proceso" data-sec="proceso">Proceso</a></li>
   </ul>
 </nav>
@@ -456,7 +486,7 @@ table.comp-tabla { width: 100%; border-collapse: collapse; min-width: 620px; fon
       </div>
       <div class="t f-papel t-intro">
         <span class="lab">Info</span>
-        <p class="intro">Durante el año investigamos, prototipamos, nos equivocamos y volvimos a empezar. Este archivo reúne lo que Pivots hizo, cómo lo hizo y lo que aprendimos en el camino.</p>
+        <p class="intro">Somos Pivots, un equipo que ha aprendido a emprender a través de desafíos reales, experimentación y colaboración. Este portafolio conecta esas experiencias con las competencias de egreso: no solo muestra qué hicimos, sino qué conocimientos usamos, cómo decidimos y qué debemos seguir mejorando.</p>
         <p class="pregunta"><span class="mono">Pregunta guía</span>¿Cómo hacer visible, de manera clara y profesional, lo que Pivots hizo, cómo lo hizo y qué aprendió?</p>
         <div class="botones">
           <a class="boton b-violeta" href="#archivo">Ver los proyectos <span aria-hidden="true">↓</span></a>
@@ -516,26 +546,12 @@ table.comp-tabla { width: 100%; border-collapse: collapse; min-width: 620px; fon
     <div class="equipo" id="equipo"></div>
   </section>
 
-  <div class="cinta" aria-hidden="true"><div class="cinta-track" data-cinta="Proyectos|Archivo|Proyectos|Archivo" data-flecha="↓"></div></div>
-
-  <!-- 02 ARCHIVO -->
-  <section class="marco sec" id="archivo" aria-labelledby="t-archivo">
-    <div class="cabeza">
-      <span class="vert mono">02 / Proyectos</span>
-      <h2 id="t-archivo">Archiv<span class="giro">o</span><span class="flecha" aria-hidden="true">↓</span></h2>
-      <p class="lead">Nueve proyectos de nuestro primer año en la mención, en orden cronológico. Cada ficha sigue el mismo recorrido: el desafío, lo que investigamos, las decisiones que tomamos, los resultados y sus límites, las competencias que pusimos en juego y la evidencia que lo respalda.</p>
-    </div>
-    <div class="comps" id="leyenda"></div>
-    <p class="fuente mono">Competencias del perfil de egreso de la Mención de Emprendimiento y Liderazgo de Equipos · Charla Menciones ICO UDP, 22/11/2025</p>
-    <div class="carrusel"><button class="car-btn prev" type="button" aria-label="Proyectos anteriores">←</button><div class="galeria" id="galeria"></div><button class="car-btn next" type="button" aria-label="Más proyectos">→</button></div>
-  </section>
-
   <div class="cinta" aria-hidden="true"><div class="cinta-track" data-cinta="Hitos|Desafíos|Decisiones|Cambios"></div></div>
 
-  <!-- 03 TRAYECTORIA -->
+  <!-- 02 TRAYECTORIA -->
   <section class="marco sec" id="trayectoria" aria-labelledby="t-tray">
     <div class="cabeza">
-      <span class="vert mono">03 / Evolución</span>
+      <span class="vert mono">02 / Evolución</span>
       <h2 id="t-tray">Trayectori<span class="giro">a</span><span class="flecha" aria-hidden="true">→</span></h2>
       <p class="lead">El año no fue una línea recta. Estos son los hitos que nos marcaron, los desafíos que nos frenaron, las decisiones que tomamos para salir de ellos y cómo fue cambiando nuestra forma de trabajar.</p>
     </div>
@@ -551,12 +567,44 @@ table.comp-tabla { width: 100%; border-collapse: collapse; min-width: 620px; fon
     <div class="bento"><div class="t f-blanco c12" id="cambios"></div></div>
   </section>
 
+  <div class="cinta" aria-hidden="true"><div class="cinta-track" data-cinta="Saber|Saber hacer|Saber ser"></div></div>
+
+  <!-- 03 COMPETENCIAS -->
+  <section class="marco sec" id="competencias" aria-labelledby="t-comp">
+    <div class="cabeza">
+      <span class="vert mono">03 / Perfil de egreso</span>
+      <h2 id="t-comp">Competencia<span class="giro s-giro">s</span><span class="flecha" aria-hidden="true">↓</span></h2>
+      <p class="lead">De los proyectos a las competencias. Una competencia se demuestra cuando saber, saber hacer y saber ser se juntan en una acción concreta. Un entregable por sí solo no acredita dominio: hay que explicar la decisión, la evidencia y el aprendizaje.</p>
+    </div>
+    <div class="marco-saber">
+      <div class="t f-violeta"><span class="lab">Saber</span><p>Conceptos, teorías y herramientas que permiten comprender un problema y fundamentar decisiones.</p></div>
+      <div class="t f-hondo"><span class="lab">Saber hacer</span><p>Aplicación observable de ese conocimiento: investigación, experimentos, prototipos, gestión y resultados.</p></div>
+      <div class="t f-lima"><span class="lab">Saber ser</span><p>Responsabilidad, honestidad, colaboración, respeto, adaptabilidad y reflexión frente al error.</p></div>
+    </div>
+    <p class="fuente mono">Cinco competencias de Ingeniería Comercial UDP, agrupadas por el equipo</p>
+    <div class="bento" id="perfil" style="margin-top: var(--g)"></div>
+  </section>
+
+  <div class="cinta" aria-hidden="true"><div class="cinta-track" data-cinta="Proyectos|Archivo|Proyectos|Archivo" data-flecha="↓"></div></div>
+
+  <!-- 04 ARCHIVO -->
+  <section class="marco sec" id="archivo" aria-labelledby="t-archivo">
+    <div class="cabeza">
+      <span class="vert mono">04 / Proyectos</span>
+      <h2 id="t-archivo">Archiv<span class="giro">o</span><span class="flecha" aria-hidden="true">↓</span></h2>
+      <p class="lead">Nueve proyectos de nuestro primer año en la mención, en orden cronológico. Cada ficha sigue el mismo recorrido: el desafío, lo que investigamos, las decisiones que tomamos, los resultados y sus límites, las competencias que pusimos en juego y la evidencia que lo respalda.</p>
+    </div>
+    <div class="comps" id="leyenda"></div>
+    <p class="fuente mono">Además, cada ficha detalla las competencias del perfil de egreso de la Mención de Emprendimiento y Liderazgo de Equipos · Charla Menciones ICO UDP, 22/11/2025</p>
+    <div class="carrusel"><button class="car-btn prev" type="button" aria-label="Proyectos anteriores">←</button><div class="galeria" id="galeria"></div><button class="car-btn next" type="button" aria-label="Más proyectos">→</button></div>
+  </section>
+
   <div class="cinta" aria-hidden="true"><div class="cinta-track" data-cinta="Aprender|Cuestionar|Crear|Construir|Adaptarse"></div></div>
 
-  <!-- 04 APRENDIZAJES -->
+  <!-- 05 APRENDIZAJES -->
   <section class="marco sec" id="aprendizajes" aria-labelledby="t-apr">
     <div class="cabeza">
-      <span class="vert mono">04 / Reflexión</span>
+      <span class="vert mono">05 / Reflexión</span>
       <h2 id="t-apr">Aprendizaje<span class="giro s-giro">s</span><span class="flecha" aria-hidden="true">→</span></h2>
       <p class="lead">Cada aprendizaje parte de una situación concreta. Lo escribimos en tres tiempos: qué aprendimos, dónde lo vimos y qué hacemos distinto desde entonces.</p>
     </div>
@@ -571,15 +619,20 @@ table.comp-tabla { width: 100%; border-collapse: collapse; min-width: 620px; fon
         <p>Reconocemos que aún estamos aprendiendo a trabajar juntos. La comunicación, la coordinación, el reparto de responsabilidades y mantener una dirección común son los frentes que más nos exigen.</p>
         <p class="grande">Nuestra identidad no está terminada. Igual que nuestro logotipo, sigue en construcción.</p>
       </div>
+      <div class="t f-violeta c12">
+        <span class="lab">Reflexión de cierre</span>
+        <p>Nuestro mayor aprendizaje fue comprender que emprender implica integrar análisis, tecnología, liderazgo, responsabilidad y capacidad de investigación. Las experiencias de Pivots nos permitieron pasar de formular ideas a cuestionarlas, probarlas y reconocer sus límites.</p>
+        <p>Nuestro desafío es seguir fortaleciendo el rigor de las validaciones, la coordinación del equipo y la medición de resultados, para construir soluciones pertinentes, viables y responsables.</p>
+      </div>
     </div>
   </section>
 
   <div class="cinta" aria-hidden="true"><div class="cinta-track" data-cinta="Planificar|Coordinar|Entregar"></div></div>
 
-  <!-- 05 PROCESO -->
+  <!-- 06 PROCESO -->
   <section class="marco sec" id="proceso" aria-labelledby="t-proc">
     <div class="cabeza">
-      <span class="vert mono">05 / Organización</span>
+      <span class="vert mono">06 / Organización</span>
       <h2 id="t-proc">Proces<span class="giro">o</span><span class="flecha" aria-hidden="true">→</span></h2>
       <p class="lead">Cómo construimos este archivo entre el 22 de noviembre y el 4 de diciembre, según la Carta Gantt que entregamos: 17 tareas en seis etapas, con responsable, apoyo y fechas. La franja amarilla marca el día de hoy.</p>
     </div>
@@ -592,8 +645,6 @@ table.comp-tabla { width: 100%; border-collapse: collapse; min-width: 620px; fon
     </div>
     <div class="titulo-fila"><h3 class="sub">Roles en el portafolio</h3><span class="mono">Un responsable por frente</span></div>
     <div class="roles" id="roles"></div>
-    <div class="titulo-fila"><h3 class="sub">Bitácora de ajustes</h3><span class="mono">Qué cambió del plan y por qué · tarea 3</span></div>
-    <div class="bento"><div class="t f-papel c12" id="ajustes"></div></div>
   </section>
 
   <footer class="marco pie">
@@ -613,11 +664,6 @@ table.comp-tabla { width: 100%; border-collapse: collapse; min-width: 620px; fon
 <!-- ================= VISTA FICHA ================= -->
 <main id="vista-ficha" class="marco" hidden></main>
 
-<div class="notas" role="region" aria-label="Notas de edición">
-  <span class="mono">Esta vista: <b id="cuenta">0</b> campos por completar</span>
-  <button type="button" id="btn-notas" aria-pressed="false">Ver versión limpia</button>
-</div>
-
 <script>
 /* =====================================================================
    CONTENIDO DEL SITIO
@@ -625,7 +671,7 @@ table.comp-tabla { width: 100%; border-collapse: collapse; min-width: 620px; fon
    "Por completar" con la indicación de qué escribir.
    ===================================================================== */
 // Texto pendiente dentro de un campo que ya tiene contenido.
-const PEND = h => `<span class="pend">${h}</span>`;
+const PEND = () => "";  // lo que no tiene datos no se muestra
 
 // Competencias del perfil de egreso de la Mención de Emprendimiento y Liderazgo de Equipos
 // (Charla Menciones ICO UDP, 22/11/2025).
@@ -655,13 +701,68 @@ const EQUIPO = [
     aporte: "Gestionar, coordinar y ejecutar.", rol: "Coordinación general y planificación: Carta Gantt, bitácora de ajustes, guion de la presentación y entregas.", aprendizaje: null },
   { letra: "O", adjetivo: "Organizado", nombre: "Mauricio Concha", cara: 2, habilidad: "Estrategia y análisis",
     fortalezas: "Mirada analítica, práctica y estratégica. Estructura problemas complejos, encuentra alternativas, trabaja bien bajo presión e improvisa cuando hace falta. Su capacidad comunicativa fortalece presentaciones y decisiones.",
-    aporte: "Analizar, estructurar y definir estrategias.", rol: "Competencias y control de calidad: perfil de egreso en cada ficha y revisión contra la rúbrica.", aprendizaje: null },
+    aporte: "Analizar, estructurar y definir estrategias.", rol: "Competencias y control de calidad: perfil de egreso en cada ficha y revisión contra la rúbrica.", aprendizaje: null,
+    frase: "Siempre me ha motivado dar vida a mis ideas, pero durante la mención comprendí que innovar y emprender no siempre significa revolucionar, sino entender profundamente las necesidades de las personas. A través de los distintos proyectos aprendí a mirar más allá y a estructurar mis propuestas mediante un plan que, si bien no garantiza el éxito, entrega un método con mayor probabilidad de lograrlo. Hoy entiendo la innovación como un proceso disciplinado y humano, donde escuchar y planificar permiten transformar una buena intención en algo que realmente funcione." },
   { letra: "T", adjetivo: "Tecnológico", nombre: "David Riveros", cara: 5, habilidad: "Desarrollo tecnológico",
     fortalezas: "Programación, inteligencia artificial, análisis de datos y prototipado. Convierte ideas abstractas en soluciones concretas y funcionales, con liderazgo, capacidad de ejecución y adaptabilidad.",
     aporte: "Desarrollar, prototipar y materializar.", rol: "Desarrollo web y plataforma: elige la plataforma, monta el sitio, carga contenidos y lo publica.", aprendizaje: null },
   { letra: "S", adjetivo: "Sociable", nombre: "Jorge Winter", cara: 1, habilidad: "Adaptabilidad y conexión",
     fortalezas: "Creativo, optimista, colaborador y sociable. Se adapta a distintas situaciones, explica ideas complejas y genera relaciones. Aporta nuevas perspectivas cuando el equipo se bloquea y nos conecta con oportunidades externas.",
     aporte: "Conectar, colaborar y adaptarse.", rol: "Archivo y evidencias: inventario de proyectos, carpeta de evidencias y contexto de cada una.", aprendizaje: null }
+];
+
+// Las cinco competencias que ordenan el portafolio. proys: [texto, destino]; sin destino = todavía sin ficha.
+const PERFIL = [
+  { nombre: "Competencias analíticas y de resolución de problemas en economía y negocios",
+    idea: "Transformar información en decisiones de negocio.",
+    saber: "Analizar necesidades de clientes, modelos de negocio, costos, ingresos, precios, segmentación y propuesta de valor, para evaluar si una idea responde a una necesidad y puede sostenerse económicamente.",
+    hacer: "En Captura el Momento logramos $58.000 de ingresos, $38.000 de utilidad y nueve clientes en cuatro horas. En Lápiz Solidario revisamos el precio, de $1.990 a $1.000, y con eso la relación entre accesibilidad y margen. " + PEND("Confirmar cuál fue el precio final del lápiz") + " En FRESCA el desafío es unir el interés por un cepillo modular con costos, precio y recompra.",
+    ser: "Decidir bajo incertidumbre, escuchar al cliente y modificar nuestras hipótesis sin confundir entusiasmo con viabilidad.",
+    critica: "Captura el Momento muestra ejecución comercial en un período acotado, no una demanda estable. Bajar un precio no es una mejora si compromete la contribución unitaria. En FRESCA, la intención declarada no equivale a ventas ni a recompra.",
+    mejora: "Separar costos fijos y variables, comparar escenarios de precio y volumen, registrar conversión y calcular el margen por unidad. En FRESCA, probar una compra real y medir recompra antes de proyectar el escalamiento.",
+    falta: "Registro de ventas y costos de Captura el Momento, justificación del precio del lápiz y flujo de caja de FRESCA con sus supuestos",
+    cierre: "Emprender no es defender una idea, sino decidir con evidencia económica cuándo mantenerla, ajustarla o descartarla.",
+    proys: [["Captura el Momento", "proyecto-01"], ["Lápiz Solidario", "proyecto-02"], ["FRESCA", "proyecto-07"]] },
+  { nombre: "Competencias tecnológicas",
+    idea: "Elegir tecnología por el valor que crea, no por novedad.",
+    saber: "El rol del prototipado, las interfaces digitales, la automatización, los sistemas de información y las métricas. El Blueprint conecta la experiencia visible con las acciones internas y las plataformas de soporte.",
+    hacer: "En LUMI se planteó un llavero termocrómico con QR, una campaña digital y seguimiento de donantes con CRM. UniVuelta llegó a un prototipo funcional de movilidad compartida, con coordinación todavía manual. AuraRed construyó un prototipo inicial con mapa y chat. " + PEND("Qué se prototipó en Diabeni"),
+    ser: "Reconocer límites técnicos, valorar la accesibilidad y proteger los datos. La solución responde a una necesidad, no obliga a la persona a adaptarse a una tecnología innecesaria.",
+    critica: "Un QR facilita el acceso a información, pero no prueba transparencia ni fidelización. Un prototipo permite evaluar comprensión y usabilidad, no funcionamiento a escala. En movilidad compartida, la confianza y la adopción exigen más que una interfaz.",
+    mejora: "Documentar qué funciones son prototipo, cuáles están operativas y cuáles son hipótesis. Hacer pruebas de tareas, registrar errores y tiempos, y evaluar costos, accesibilidad, privacidad y dependencias técnicas.",
+    falta: "Prototipo QR, recorrido del donante y propuesta CRM de LUMI; capturas o demostración de Diabeni",
+    cierre: "La tecnología tiene sentido cuando reduce una fricción medible y puede integrarse responsablemente en la operación.",
+    proys: [["LUMI", null], ["UniVuelta", "proyecto-03"], ["AuraRed", "proyecto-04"], ["Diabeni", null]] },
+  { nombre: "Competencias directivas",
+    idea: "Coordinar personas, recursos y decisiones para ejecutar.",
+    saber: "Liderazgo, comunicación, planificación, negociación, coordinación, asignación de roles y gestión de recursos. El manual para trabajar conmigo ayuda a explicitar expectativas, disponibilidad y formas de recibir feedback.",
+    hacer: "Pasamos de duplas y tríos a desafíos con el equipo completo, como Salimos a Recreo y la postulación a JUMP Chile. Captura el Momento exigió ejecutar en tiempo limitado, Brújula Azul y AuraRed sumaron estudiantes externos, y la Carta Gantt de este portafolio fija hitos y responsables.",
+    ser: "Escuchar, cumplir acuerdos, pedir ayuda, asumir responsabilidades y reconocer aportes distintos. Liderar también es facilitar que otros aporten y corregir decisiones en conjunto.",
+    critica: "Trabajar en grupo no demuestra por sí solo un liderazgo efectivo. La diversidad de equipos enriquece, pero exige acuerdos sobre responsabilidades y plazos. Sin registros de coordinación no se puede saber qué funcionó.",
+    mejora: "Usar una matriz de responsables por hito, reuniones breves de seguimiento, acuerdos escritos y una retrospectiva al cierre, comparando lo planificado con lo ejecutado.",
+    falta: "Actas o acuerdos, registro de entregas y manuales individuales completados",
+    cierre: "El valor del equipo no está en sumar personas, sino en coordinar capacidades para convertir acuerdos en resultados.",
+    proys: [["Salimos a Recreo", "proyecto-05"], ["Captura el Momento", "proyecto-01"], ["Brújula Azul", "proyecto-04"], ["Carta Gantt", "proceso"]] },
+  { nombre: "Flexibilidad, pensamiento crítico, global y ético (Sello UDP)",
+    idea: "Crear valor considerando personas, contexto y consecuencias.",
+    saber: "Diseño centrado en las personas, innovación social, sostenibilidad, ética y análisis de actores. Mirar globalmente es contrastar alternativas y no asumir que una solución funciona igual para todos.",
+    hacer: "En LUMI, Francisca y Valeria desarrollaron para América Solidaria una propuesta que busca fortalecer la confianza de los donantes y su vínculo con el impacto social; después, los seis trabajamos en Salimos a Recreo. Lápiz Solidario y Un Día de Sueldo invitan a pensar en accesibilidad y compromiso social. GCare fue la charla de un emprendedor invitado, no un proyecto nuestro.",
+    ser: "Actuar con honestidad, empatía y respeto, reconocer la autoría de cada integrante y no prometer impactos que aún no medimos.",
+    critica: "Ganar un desafío social no es lo mismo que generar un impacto comprobado: en LUMI hay que distinguir aceptación de la propuesta, conversión de donantes y resultados para adolescentes. FRESCA no es sostenible solo por incorporar bambú: importan las cerdas, la durabilidad y el fin de vida. La dimensión global sigue siendo una oportunidad de desarrollo.",
+    mejora: "Definir indicadores de resultado e impacto, consultar a los actores afectados, documentar el consentimiento y el resguardo de datos, y contrastar alternativas de distintos contextos.",
+    falta: "Pitch, reconocimiento y mapa de actores de LUMI; entregable de Un Día de Sueldo",
+    cierre: "Emprender con sentido exige evaluar el valor económico y la innovación junto con sus efectos sobre las personas y el entorno.",
+    proys: [["LUMI", null], ["Lápiz Solidario", "proyecto-02"], ["Un Día de Sueldo", null], ["Salimos a Recreo", "proyecto-05"], ["GCare · charla", "trayectoria"]] },
+  { nombre: "Competencias para la utilización y producción de conocimiento científico",
+    idea: "Investigar, contrastar hipótesis y aprender de la evidencia.",
+    saber: "Formular preguntas e hipótesis, entrevistar, encuestar, analizar fuentes y sintetizar hallazgos con Doble Diamante, mapas de actores, Customer Journey, Test Cards y Learning Cards.",
+    hacer: "FRESCA: 150 encuestas y 14 entrevistas. AuraRed: 40 participantes y 95% de confirmación del problema. Diabeni: 103 respuestas y 10 entrevistas. LUMI: 28 encuestas, donde el 75% no sabía en qué se usó su aporte. " + PEND("Cotejar estas cifras con los instrumentos y bases originales"),
+    ser: "Escuchar antes de concluir, aceptar resultados que contradicen nuestras ideas, reconocer sesgos y ser transparentes sobre la muestra, sus límites y lo que no sabemos.",
+    critica: "Una muestra numerosa no garantiza representatividad. Confirmar un problema no valida la solución ni la intención de pago. Nuestras encuestas y entrevistas son evidencia exploratoria, no conclusiones generalizables.",
+    mejora: "Registrar pregunta, hipótesis, población, muestra, instrumento y método de análisis; triangular entrevistas, encuestas y observación; fijar umbrales antes de testear y citar literatura pertinente.",
+    falta: "Instrumentos, bases anonimizadas, gráficos con su total de respuestas y guiones de entrevista",
+    cierre: "Investigar no es buscar datos que nos den la razón, sino reducir la incertidumbre y decidir mejor.",
+    proys: [["FRESCA", "proyecto-07"], ["AuraRed", "proyecto-04"], ["Diabeni", null], ["LUMI", null]] }
 ];
 
 const METODO = [
@@ -706,7 +807,7 @@ const PROYECTOS = [
     nombre: "Captura el Momento", marca: "Money Maker",
     contexto: "Desafío Money Maker · venta en terreno en el Parque Araucano",
     periodo: "Marzo 2026", semestre: 1,
-    equipo: PEND("Integrantes que participaron"),
+    equipo: "Cristóbal Aedo, David Riveros y Valeria Valdivia",
     resumenDesafio: "Generar ingresos reales en una sola jornada con una idea propia.",
     desafio: "El desafío Money Maker pedía salir a vender y facturar con una idea propia. Propusimos “Captura el Momento”: sesiones de fotos profesionales en el Parque Araucano para familias, parejas y dueños con sus mascotas, con la pregunta “¿Cuándo fue la última vez que se sacaron una foto profesional con alguien que aman?”.",
     investigacion: {
@@ -1017,7 +1118,7 @@ const TRAYECTORIA = [
     { tipo: "hito", fecha: "01/07", texto: "<b>Presentamos “Salimos a Recreo”</b> a América Solidaria." }
   ]},
   { mes: "Semestre 2", sub: "Ago–nov 2026 · semestre 8", foco: "Validación, marketing digital e IA, prototipado avanzado y metodologías ágiles.", items: [
-    { tipo: "hito", fecha: "Ago", texto: "<b>Salimos a Recreo</b> sale a empresas en el Mes de la Niñez y Adolescencia." },
+    { tipo: "hito", fecha: "Ago", texto: "<b>Salimos a Recreo.</b> Preparamos la propuesta para empresas de cara a agosto." },
     { tipo: "decision", fecha: "19/08", texto: "<b>FRESCA.</b> Partimos con una regla: prohibido diseñar una solución antes de entender el problema." },
     { tipo: "hito", fecha: "Ago", texto: "<b>PechaKucha “El nacimiento del equipo”.</b> Nombre, logo y una letra por integrante: nace Pivots." },
     { tipo: "cambio", fecha: "11/09", texto: "<b>JUMP Chile.</b> De 60 problemas a la desconexión entre municipio y ciudadanía: al validar, descubrimos que había otro problema." },
@@ -1079,7 +1180,8 @@ const GANTT = [
 ];
 const GANTT_ETAPAS = ["", "Planificación", "Recopilación", "Selección", "Contenidos", "Diseño y sitio", "Revisión y cierre"];
 const GANTT_INICIO = [11, 22], GANTT_FIN = [12, 4];
-const HOY = [11, 27];
+const AHORA = new Date();
+const HOY = [AHORA.getMonth() + 1, AHORA.getDate()];
 
 const ROLES = [
   { rol: "Coordinación general y planificación", quien: "Valeria Valdivia", tareas: "Carta Gantt, seguimiento y bitácora de ajustes; modera la ronda de selección; guion de la presentación; entregas en Canvas.", lidera: "1, 2, 3, 7 · guion en 16" },
@@ -1144,7 +1246,7 @@ const PORTADAS = {
 
 const $ = (s, el = document) => el.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const v = (val, hint) => val ? val : `<span class="pend">${esc(hint)}</span>`;
+const v = val => val || "";
 const dos = n => String(n).padStart(2, "0");
 
 function renderCintas() {
@@ -1168,7 +1270,8 @@ function renderInicio() {
   $("#logo-notas").innerHTML = LOGO_NOTAS.map(([m, t, d]) => `<div class="nota"><span class="nota-m ${m === "S" ? "s-giro" : ""}" aria-hidden="true">${m}</span><h4>${t}</h4><p>${d}</p></div>`).join("");
 
   $("#equipo").innerHTML = EQUIPO.map(p => {
-    return `<article class="persona" id="persona-${p.letra.toLowerCase()}">
+    const pila = esc(p.nombre.split(" ")[0]);
+    return `<article class="persona${p.frase ? " con-frase" : ""}" id="persona-${p.letra.toLowerCase()}"${p.frase ? ' tabindex="0"' : ""}>
       <div class="persona-foto">
         <img class="cara" src="assets/perfil/${p.letra.toLowerCase()}.jpeg" alt="Retrato de ${esc(p.nombre)}" loading="lazy">
         <span class="letra" aria-hidden="true"><span class="${p.letra === "S" ? "s-giro" : ""}">${p.letra}</span></span>
@@ -1180,9 +1283,10 @@ function renderInicio() {
           <div><dt>Fortalezas</dt><dd>${v(p.fortalezas, H.fortalezas)}</dd></div>
           <div><dt>Aporte al equipo</dt><dd class="aporte">${v(p.aporte, H.contribucion)}</dd></div>
           <div><dt>Rol en el portafolio</dt><dd>${v(p.rol, H.rol)}</dd></div>
-          <div><dt>Aprendizaje individual</dt><dd>${v(p.aprendizaje, H.aprendizaje)}</dd></div>
+          ${p.frase ? `<div><dt>Aprendizaje individual</dt><dd><span class="pista">Pasa el mouse o toca la tarjeta para leer su reflexión</span></dd></div>` : ""}
         </dl>
       </div>
+      ${p.frase ? `<div class="persona-frase"><span class="mono">La reflexión de ${pila}</span><p>${esc(p.frase)}</p></div>` : ""}
     </article>`;
   }).join("");
 
@@ -1196,9 +1300,9 @@ function renderInicio() {
       <div class="proy-img"${pt.img ? ` style="--bg:url('${esc(encodeURI(pt.img))}')"` : ""}>
         ${tapa}
         <div class="etiquetas">${p.semestre ? `<span class="chip">Semestre ${p.semestre}</span>` : ""}${p.marca ? `<span class="chip blanco">${esc(p.marca)}</span>` : ""}${p.competencias.map(c => `<span class="chip vl" title="${esc(COMPETENCIAS[c.c].nombre)}">${c.c}</span>`).join("")}</div>
-        <div class="titulo-chip"><div><strong>${nombre}</strong><em>${p.resumenDesafio ? p.resumenDesafio : "Ficha por completar"}</em></div><span class="flecha" aria-hidden="true">→</span></div>
+        <div class="titulo-chip"><div><strong>${nombre}</strong>${p.resumenDesafio ? `<em>${p.resumenDesafio}</em>` : ""}</div><span class="flecha" aria-hidden="true">→</span></div>
       </div>
-      <div class="leyenda-proy mono"><span>${p.num} · ${nombre}</span><span>${p.periodo ? esc(p.periodo) : "Fecha por confirmar"}</span></div>
+      <div class="leyenda-proy mono"><span>${p.num} · ${nombre}</span><span>${p.periodo ? esc(p.periodo) : ""}</span></div>
     </a>`;
   }).join("");
 
@@ -1213,32 +1317,51 @@ function renderInicio() {
 
   $("#timeline").innerHTML = TRAYECTORIA.map(m => `<div class="tl-mes">
       <h4>${m.mes}${m.sub ? `<small>${m.sub}</small>` : ""}${m.foco ? `<span class="foco">${m.foco}</span>` : ""}</h4>
-      <div class="tl-items">${m.items.map(it => `<div class="hito"><span class="tipo tipo-${it.tipo}">${{ hito: "Hito", desafio: "Desafío", decision: "Decisión", cambio: "Cambio" }[it.tipo]}</span><div><span class="fecha mono">${it.fecha || "Fecha por confirmar"}</span><p>${v(it.texto, H.tl)}</p></div></div>`).join("")}</div>
+      <div class="tl-items">${m.items.map(it => `<div class="hito"><span class="tipo tipo-${it.tipo}">${{ hito: "Hito", desafio: "Desafío", decision: "Decisión", cambio: "Cambio" }[it.tipo]}</span><div><span class="fecha mono">${it.fecha || ""}</span><p>${v(it.texto, H.tl)}</p></div></div>`).join("")}</div>
     </div>`).join("");
 
   $("#experiencias").innerHTML = EXPERIENCIAS.map(([t, d]) => `<div class="exp"><h4>${t}</h4><p>${d}</p></div>`).join("");
 
-  $("#cambios").innerHTML = CAMBIOS.map(c => `<div class="cambio">
-      <div class="lado"><span class="mono">${c.area} · al comienzo</span><p>${v(c.antes, H.antes)}</p></div>
-      <div class="giro-icono" aria-hidden="true">→</div>
-      <div class="lado"><span class="mono">${c.area} · hoy</span><p>${v(c.despues, H.despues)}</p></div>
-    </div>`).join("");
+  $("#cambios").innerHTML = CAMBIOS.filter(c => c.despues).map(c => `<div><span class="lab">${c.area} · hoy</span><p>${c.despues}</p></div>`).join("");
 
   $("#aprend").innerHTML = APRENDIZAJES.map((a, i) => `<article class="ap">
       <span class="ap-num">${dos(i + 1)}</span>
       <h4>${v(a.titulo, H.apTitulo)}</h4>
       <dl>
         <div><dt>Dónde lo vimos</dt><dd>${v(a.situacion, H.apSituacion)}</dd></div>
-        <div><dt>Qué hacemos distinto</dt><dd>${v(a.ahora, H.apAhora)}</dd></div>
+        ${a.ahora ? `<div><dt>Qué hacemos distinto</dt><dd>${a.ahora}</dd></div>` : ""}
       </dl>
     </article>`).join("");
 
-  $("#individuales").innerHTML = EQUIPO.map(p => `<div class="ind"><span class="mono"><span class="${p.letra === "S" ? "s-giro" : ""}">${p.letra}</span></span><h4>${esc(p.nombre)}</h4><p>${v(p.aprendizaje, H.indAprendizaje)}</p></div>`).join("");
+  $("#individuales").innerHTML = EQUIPO.filter(p => p.frase || p.aprendizaje).map(p => `<div class="ind${p.frase ? " con-frase" : ""}"${p.frase ? ' tabindex="0"' : ""}><span class="mono"><span class="${p.letra === "S" ? "s-giro" : ""}">${p.letra}</span></span><h4>${esc(p.nombre)}</h4><p>${p.frase ? `<span class="pista">Ver reflexión ↓</span>` : v(p.aprendizaje, H.indAprendizaje)}</p>${p.frase ? `<p class="frase">${esc(p.frase)}</p>` : ""}</div>`).join("");
+
+  $("#perfil").innerHTML = PERFIL.map((c, i) => `<article class="t f-papel c12 ck">
+      <span class="lab">Competencia ${dos(i + 1)}</span>
+      <h3 class="ck-titulo">${c.nombre}</h3>
+      <p class="ck-idea">${c.idea}</p>
+      <div class="ck-saberes">
+        <div class="caja"><span class="mono">Saber</span><p>${c.saber}</p></div>
+        <div class="caja"><span class="mono">Saber hacer</span><p>${c.hacer}</p></div>
+        <div class="caja"><span class="mono">Saber ser</span><p>${c.ser}</p></div>
+      </div>
+      <div class="ck-proys">${c.proys.map(([t, d]) => d ? `<a href="#${d}">${t} →</a>` : `<span>${t}</span>`).join("")}</div>
+      <p class="ck-cierre">${c.cierre}</p>
+      <details>
+        <summary>Análisis crítico y mejora</summary>
+        <div>
+          <div class="dos">
+            <div class="caja neg"><span class="mono">Qué no demuestra la evidencia</span><p>${c.critica}</p></div>
+            <div class="caja"><span class="mono">Mejora que proponemos</span><p>${c.mejora}</p></div>
+          </div>
+
+        </div>
+      </details>
+    </article>`).join("");
 
   renderGantt();
 
   $("#roles").innerHTML = ROLES.map(r => `<div class="rol"><span class="quien">${esc(r.quien)}</span><h4>${r.rol}</h4><p>${r.tareas}</p><span class="lidera">Lidera tareas ${r.lidera}</span></div>`).join("");
-  $("#ajustes").innerHTML = AJUSTES.map(a => `<div class="ajuste"><span class="mono">${a.fecha || "Fecha"}</span><p>${v(a.que, "Qué cambió del plan")}</p><p>${v(a.porque, "Por qué lo cambiamos")}</p></div>`).join("");
+
 }
 
 function renderGantt() {
@@ -1272,23 +1395,24 @@ function renderFicha(p) {
   const secciones = [
     ["contexto", "Contexto y desafío"], ["investigacion", "Investigación y hallazgos"], ["decisiones", "Proceso y decisiones"],
     ["resultados", "Resultados y limitaciones"], ["competencias", "Competencias"], ["aprendizajes", "Aprendizajes y mejoras"], ["evidencias", "Evidencias"]
-  ];
+  ].filter(([k]) => ({
+    contexto: p.desafio, investigacion: p.investigacion.metodos, decisiones: p.decisiones.some(d => d.que),
+    resultados: p.resultados || p.limitaciones, competencias: p.competencias.length,
+    aprendizajes: p.aprendizajes || p.mejoras, evidencias: p.evidencias.length
+  })[k]);
   const n = k => dos(secciones.findIndex(s => s[0] === k) + 1);
-  const cab = k => `<div class="bloque-cab"><span class="n">${n(k)}</span><h2>${secciones.find(s => s[0] === k)[1]}</h2></div>`;
+  const cab = k => `<div class="bloque-cab"><span class="n">${n(k)}</span><h2>${secciones.find(s => s[0] === k)?.[1] || ""}</h2></div>`;
   const nom = q => q ? (q.nombre ? esc(q.nombre) : "Proyecto " + q.num) : "";
 
   $("#vista-ficha").innerHTML = `
   <div class="bento">
     <div class="t f-violeta c12 ficha-cab">
       <div class="migas mono"><a href="#archivo">← Archivo</a><span>Ficha ${p.num} de ${dos(PROYECTOS.length)}</span>${p.semestre ? `<span>Semestre ${p.semestre}</span>` : ""}</div>
-      <div class="ficha-titulo"><span class="ficha-num">${p.num}</span><h1>${p.marca ? `<span class="chip lima ficha-marca">${esc(p.marca)}</span><br>` : ""}${p.nombre ? nombre : `Proyecto ${p.num}<br>${v(null, H.pNombre)}`}</h1></div>
+      <div class="ficha-titulo"><span class="ficha-num">${p.num}</span><h1>${p.marca ? `<span class="chip lima ficha-marca">${esc(p.marca)}</span><br>` : ""}${nombre}</h1></div>
     </div>
   </div>
   <div class="bento ficha-meta" style="margin-top: var(--g)">
-    <div class="t f-papel c3"><span class="lab">Contexto</span><p>${v(p.contexto, H.contexto)}</p></div>
-    <div class="t f-papel c3"><span class="lab">Periodo</span><p>${v(p.periodo, H.periodo)}</p></div>
-    <div class="t f-papel c3"><span class="lab">Ramo o instancia</span><p>${v(p.ramo, H.ramo)}</p></div>
-    <div class="t f-lima c3"><span class="lab">Equipo</span><p>${v(p.equipo, "Integrantes que participaron")}</p></div>
+    ${[["Contexto", p.contexto], ["Periodo", p.periodo], ["Ramo o instancia", p.ramo], ["Equipo", p.equipo]].filter(x => x[1]).map(([t, x]) => `<div class="t f-papel c3"><span class="lab">${t}</span><p>${x}</p></div>`).join("")}
   </div>
   <div class="ficha-cuerpo">
     <nav class="ficha-indice" aria-label="Partes de la ficha"><span class="lab">En esta ficha</span>
@@ -1321,7 +1445,7 @@ function renderFicha(p) {
       <section class="bloque" id="b-aprendizajes">${cab("aprendizajes")}
         <div class="dos">
           <div class="caja"><span class="mono">Lo que aprendimos</span><p>${v(p.aprendizajes, H.aprendizajes)}</p></div>
-          <div class="caja"><span class="mono">Lo que mejoraríamos</span><p>${v(p.mejoras, H.mejoras)}</p></div>
+          ${p.mejoras ? `<div class="caja"><span class="mono">Lo que mejoraríamos</span><p>${p.mejoras}</p></div>` : ""}
         </div>
       </section>
       <section class="bloque" id="b-evidencias">${cab("evidencias")}
@@ -1335,8 +1459,11 @@ function renderFicha(p) {
   </div>
   <nav class="ficha-nav" aria-label="Otras fichas">
     ${prev ? `<a href="#${prev.id}"><span class="mono">← Ficha ${prev.num}</span><b>${nom(prev)}</b></a>` : `<a href="#archivo"><span class="mono">← Volver</span><b>Archivo</b></a>`}
-    ${next ? `<a href="#${next.id}"><span class="mono">Ficha ${next.num} →</span><b>${nom(next)}</b></a>` : `<a href="#trayectoria"><span class="mono">Seguir →</span><b>Trayectoria</b></a>`}
+    ${next ? `<a href="#${next.id}"><span class="mono">Ficha ${next.num} →</span><b>${nom(next)}</b></a>` : `<a href="#aprendizajes"><span class="mono">Seguir →</span><b>Reflexión</b></a>`}
   </nav>`;
+
+  $("#vista-ficha").querySelectorAll(".bloque").forEach(el => { if (!secciones.some(s => "b-" + s[0] === el.id)) el.remove(); });
+  $("#vista-ficha").querySelectorAll("figcaption p:empty").forEach(el => el.remove());
 
   $("#vista-ficha").querySelectorAll("[data-ir]").forEach(a => a.addEventListener("click", e => {
     e.preventDefault();
@@ -1361,28 +1488,17 @@ function ruta() {
     if (el) requestAnimationFrame(() => el.scrollIntoView({ behavior: venia ? "smooth" : "auto" }));
     else if (!venia) window.scrollTo({ top: 0, behavior: "instant" });
   }
-  contar();
 }
 function marcarNav(id) { document.querySelectorAll(".pildora a.l").forEach(a => a.setAttribute("aria-current", a.dataset.sec === id ? "true" : "false")); }
-function contar() { const vista = $("#vista-ficha").hidden ? $("#vista-inicio") : $("#vista-ficha"); $("#cuenta").textContent = vista.querySelectorAll(".pend").length; }
+
 
 const obs = new IntersectionObserver(entries => {
   if (!$("#vista-ficha").hidden) return;
   entries.forEach(e => { if (e.isIntersecting) marcarNav(e.target.id); });
 }, { rootMargin: "-45% 0px -50% 0px" });
 
-let limpio = false;
-try { limpio = localStorage.getItem("pivots-limpio") === "1"; } catch (e) {}
-function aplicarNotas() {
-  document.body.classList.toggle("limpio", limpio);
-  $("#btn-notas").textContent = limpio ? "Mostrar notas" : "Ver versión limpia";
-  $("#btn-notas").setAttribute("aria-pressed", String(limpio));
-}
-$("#btn-notas").addEventListener("click", () => { limpio = !limpio; aplicarNotas(); try { localStorage.setItem("pivots-limpio", limpio ? "1" : "0"); } catch (e) {} });
-
 renderInicio();
-["inicio", "pivots", "archivo", "trayectoria", "aprendizajes", "proceso"].forEach(id => obs.observe(document.getElementById(id)));
-aplicarNotas();
+["inicio", "pivots", "trayectoria", "competencias", "archivo", "aprendizajes", "proceso"].forEach(id => obs.observe(document.getElementById(id)));
 window.addEventListener("hashchange", ruta);
 window.addEventListener("load", () => { const el = location.hash && document.getElementById(location.hash.slice(1)); if (el && !$("#vista-inicio").hidden) el.scrollIntoView(); });
 ruta();
