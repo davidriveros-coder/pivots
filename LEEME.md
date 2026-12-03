@@ -26,7 +26,7 @@ servidor local, por ejemplo `npx serve .`, y abran la dirección que indique.
 
 ## Cómo está armado
 
-- Página única con dos vistas: el inicio y la ficha de cada proyecto (`#proyecto-01` … `#proyecto-09`).
+- Página única con dos vistas: el inicio y la ficha de cada proyecto (`#proyecto-01` … `#proyecto-11`).
 - **Todo el texto está en el bloque `<script>`, en constantes de JavaScript.** Para cambiar contenido no
   hace falta tocar el HTML:
 
@@ -39,7 +39,7 @@ servidor local, por ejemplo `npx serve .`, y abran la dirección que indique.
 | `COMPETENCIAS` | Las 6 competencias del perfil de egreso de la mención (C1 a C6) |
 | `TRAYECTORIA`, `EXPERIENCIAS`, `CAMBIOS` | Sección Trayectoria |
 | `APRENDIZAJES` | Aprendizajes colectivos |
-| `GANTT`, `ROLES`, `AJUSTES` | Carta Gantt real del 22/11, roles y bitácora de ajustes |
+| `ROLES` | Roles del equipo en el portafolio |
 | `H` | Textos de ayuda que aparecen en los campos vacíos |
 
 - Un campo con valor `null` (o un texto `PEND("…")`) no se muestra en el sitio. La lista de abajo indica lo que sigue sin datos.
